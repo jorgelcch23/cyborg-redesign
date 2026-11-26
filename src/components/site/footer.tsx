@@ -48,10 +48,11 @@ function isExternal(href: string) {
   return /^https?:/.test(href);
 }
 
-export function Footer() {
+/** `wordmark={false}` drops the big Cyborg at the very bottom (v7). */
+export function Footer({ wordmark = true }: { wordmark?: boolean }) {
   return (
     <footer className="overflow-hidden border-t border-line bg-white">
-      <div className="mx-auto max-w-[1000px] px-4 pt-16 sm:px-6">
+      <div className={`mx-auto max-w-[1000px] px-4 pt-16 sm:px-6${wordmark ? "" : " pb-10"}`}>
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div>
             <Logo />
@@ -97,11 +98,13 @@ export function Footer() {
           <p className="font-mono text-xs tracking-wide">cy·borg, n. Half human, half machine.</p>
         </div>
 
-        <div aria-hidden className="pointer-events-none mt-6 select-none">
-          <p className="translate-y-[18%] text-center font-display text-[26vw] leading-[0.8] font-semibold tracking-[-0.06em] text-sand-3 min-[1000px]:text-[260px]">
-            Cyborg
-          </p>
-        </div>
+        {wordmark ? (
+          <div aria-hidden className="pointer-events-none mt-6 select-none">
+            <p className="translate-y-[18%] text-center font-display text-[26vw] leading-[0.8] font-semibold tracking-[-0.06em] text-sand-3 min-[1000px]:text-[260px]">
+              Cyborg
+            </p>
+          </div>
+        ) : null}
       </div>
     </footer>
   );

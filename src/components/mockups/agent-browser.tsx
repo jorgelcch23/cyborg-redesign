@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, Hand, Loader2, Lock, Play } from "lucide-react";
+import { Bot, Check, Hand, HeartPulse, Loader2, Lock, Package, Play, Sun, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useReducedMotion, useVisible } from "@/lib/use-in-view";
 import { AgentAvatar, HumanAvatar, StatusDot } from "@/components/ui/people";
@@ -16,12 +16,25 @@ import { AgentAvatar, HumanAvatar, StatusDot } from "@/components/ui/people";
 
 type Status = "queued" | "editing" | "updated";
 
-const accounts = [
-  { name: "Acme Robotics", slug: "acme-robotics", stage: "Renewal", note: "Renews Mar 1 at 120 seats. Dana wants SSO before she signs." },
-  { name: "Helio Labs", slug: "helio-labs", stage: "Expansion", note: "Adding the data team, +35 seats. Quote went out Tuesday." },
-  { name: "Parcel & Co", slug: "parcel-co", stage: "Renewal", note: "Ana confirmed on the call. Moving them to annual billing." },
-  { name: "Lumen Health", slug: "lumen-health", stage: "New", note: "Security review passed. Contract is out for signature." },
+type Account = { name: string; slug: string; stage: string; note: string; mark: LucideIcon; tint: string };
+
+const accounts: Account[] = [
+  { name: "Acme Robotics", slug: "acme-robotics", stage: "Renewal", note: "Renews Mar 1 at 120 seats. Dana wants SSO before she signs.", mark: Bot, tint: "bg-[#e8590c]" },
+  { name: "Helio Labs", slug: "helio-labs", stage: "Expansion", note: "Adding the data team, +35 seats. Quote went out Tuesday.", mark: Sun, tint: "bg-[#d9822b]" },
+  { name: "Parcel & Co", slug: "parcel-co", stage: "Renewal", note: "Ana confirmed on the call. Moving them to annual billing.", mark: Package, tint: "bg-[#6741d9]" },
+  { name: "Lumen Health", slug: "lumen-health", stage: "New", note: "Security review passed. Contract is out for signature.", mark: HeartPulse, tint: "bg-[#0c8599]" },
 ];
+
+/** The company's mark in the CRM (v7), or the blank tile the other versions show. */
+function AccountMark({ a, logos }: { a: Account; logos: boolean }) {
+  if (!logos) return <span className="size-5 shrink-0 rounded-md bg-sand-2" />;
+  const Mark = a.mark;
+  return (
+    <span className={cn("grid size-5 shrink-0 place-items-center rounded-md text-white shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)]", a.tint)}>
+      <Mark className="size-3" strokeWidth={2.2} />
+    </span>
+  );
+}
 
 type Phase = "intro" | "toRow" | "open" | "toNote" | "typing" | "toSave" | "saving" | "saved" | "done" | "reset";
 type Scene = { status: Status[]; row: number; phase: Phase; typed: number; clicks: number };
@@ -104,7 +117,8 @@ function point(root: HTMLElement, name: string) {
   return { x: at.x + w * 0.5, y: at.y + h * 0.65 };
 }
 
-export function AgentBrowser() {
+/** `logos` (v7) gives each account its company mark instead of a blank tile. */
+export function AgentBrowser({ logos = false }: { logos?: boolean }) {
   const [rootRef, visible] = useVisible<HTMLDivElement>();
   const cursorRef = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
@@ -194,7 +208,7 @@ export function AgentBrowser() {
                   key={a.name}
                   className={cn("flex items-center gap-2.5 px-3 py-2.5 transition-colors duration-300", st === "editing" && "bg-blue-soft/60")}
                 >
-                  <span className="size-5 shrink-0 rounded-md bg-sand-2" />
+                  <AccountMark a={a} logos={logos} />
                   <span data-cursor={`row-${i}`} className="min-w-0 flex-1 truncate font-medium text-ink">
                     {a.name}
                   </span>
@@ -225,7 +239,7 @@ export function AgentBrowser() {
             )}
           >
             <div className="flex items-center gap-2">
-              <span className="size-5 shrink-0 rounded-md bg-sand-2" />
+              <AccountMark a={acct} logos={logos} />
               <div className="min-w-0">
                 <p className="truncate font-semibold text-ink">{acct.name}</p>
                 <p className="text-[10.5px] text-ink-3">{acct.stage} · owner Seb</p>

@@ -53,7 +53,7 @@ const thread: { who: Person; time: string; text: React.ReactNode; via?: "Slack" 
   { who: seb, time: "1:19 PM", text: "reviewing now. Can you watch it for an hour after it lands?" },
 ];
 
-export function IncidentTerminal() {
+export function IncidentTerminal({ logos = false }: { logos?: boolean }) {
   const [tab, setTab] = useState<"Terminal" | "Browser">("Terminal");
 
   return (
@@ -107,7 +107,7 @@ export function IncidentTerminal() {
             <StatusDot tone="green" pulse /> live
           </span>
         </div>
-        {tab === "Terminal" ? <Terminal /> : <AgentBrowser />}
+        {tab === "Terminal" ? <Terminal /> : <AgentBrowser logos={logos} />}
       </div>
     </div>
   );

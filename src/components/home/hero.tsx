@@ -3,7 +3,11 @@ import { site } from "@/lib/site";
 import { ButtonLink } from "@/components/ui/button";
 import { HeroMachine } from "@/components/mockups/hero-machine";
 
-export function Hero() {
+/**
+ * `fit` (v7): the feed's cards stop a little past the middle of the photo, with no fade.
+ * `strip` (v7): the team's computers sit under the photo as one strip instead of the deck.
+ */
+export function Hero({ fit = false, strip = false, price = true }: { fit?: boolean; strip?: boolean; price?: boolean }) {
   return (
     <section className="px-2 pt-2 sm:px-3 sm:pt-3">
       <div className="mx-auto max-w-[1240px] rounded-[28px] bg-oat px-5 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
@@ -43,15 +47,21 @@ export function Hero() {
                 </ButtonLink>
               </div>
               <p className="mt-5 text-[13px] text-ink-3">
-                Works with Claude Code, Codex and 40+ agents.{" "}
-                <Link href="/pricing" className="text-ink-2 underline decoration-ink-4 underline-offset-2 hover:text-ink">
-                  $20 per person, unlimited agents.
-                </Link>
+                Works with Claude Code, Codex and 40+ agents.
+                {/* v7 keeps prices off the home page for now */}
+                {price ? (
+                  <>
+                    {" "}
+                    <Link href="/pricing" className="text-ink-2 underline decoration-ink-4 underline-offset-2 hover:text-ink">
+                      $20 per person, unlimited agents.
+                    </Link>
+                  </>
+                ) : null}
               </p>
             </div>
           </div>
 
-          <HeroMachine />
+          <HeroMachine fit={fit} strip={strip} />
         </div>
       </div>
     </section>

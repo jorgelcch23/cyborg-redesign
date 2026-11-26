@@ -351,6 +351,95 @@ const fleet: { photo: PhotoName; name: string; detail: string; kind: string }[] 
  * and their rows fade out. Hover (mouse), or tap / Enter on the toggle,
  * fans them back out with a few px between them.
  */
+/*
+ * v7 swaps the deck for a strip: the team's computers in one row under the
+ * photo, always visible. Mac-mini-2 (the photo) is ringed in ink. While a job
+ * is split across agents, each machine that picked up a part rings blue and
+ * shows that agent's face, so the strip follows the cards above it.
+ */
+/* `short` is the label on phones, where five full names do not fit */
+const stripMachines: { photo: PhotoName; name: string; short: string; position?: string; zoom?: string }[] = [
+  { photo: "macMini", name: "Mac-mini-2", short: "Mini-2", position: "38% 50%" },
+  { photo: "dedicated", name: "Mac-mini-1", short: "Mini-1", zoom: "scale-[1.7] origin-[50%_30%]" },
+  { photo: "studio", name: "Mac Ultra", short: "Ultra" },
+  { photo: "rack", name: "NVIDIA DGX", short: "DGX" },
+  { photo: "macbook", name: "Ana's MacBook", short: "MacBook" },
+];
+
+/** Who is working on which machine while the current beat is part of a split job. */
+function workersAt(beat: number): Map<string, string> {
+  const b = beats[beat];
+  if (b.kind !== "plan" && b.kind !== "live") return new Map();
+  for (let i = beat; i >= 0; i--) {
+    const p = beats[i];
+    if (p.kind === "plan") return new Map(p.workers.map((w) => [w.machine, w.agent]));
+  }
+  return new Map();
+}
+
+function MachineStrip({ beat }: { beat: number }) {
+  const working = workersAt(beat);
+  return (
+    <a
+      href="#computers"
+      aria-label="Five computers on the team, all online. See them all"
+      className="relative z-20 mx-2.5 -mt-6 block rounded-[20px] bg-white px-1.5 pt-[34px] pb-3 shadow-[0_10px_22px_-12px_rgb(26_24_21/0.3)] ring-1 ring-ink/6 outline-offset-2 transition-shadow ring-inset hover:shadow-[0_14px_28px_-12px_rgb(26_24_21/0.38)] focus-visible:outline-2 focus-visible:outline-ink sm:mx-3 sm:px-2.5"
+    >
+      <ul aria-hidden className="grid grid-cols-5 gap-1">
+        {stripMachines.map((m, i) => {
+          const agent = working.get(m.name);
+          return (
+            <li key={m.name} className="flex min-w-0 flex-col items-center">
+              <span className="relative">
+                <span
+                  className={cn(
+                    "block rounded-full p-[2px] ring-2 transition-shadow duration-500",
+                    agent ? "ring-blue-data" : i === 0 ? "ring-ink" : "ring-transparent",
+                  )}
+                >
+                  <span className="relative block size-9 overflow-hidden rounded-full bg-sand-3 sm:size-10">
+                    <Photo name={m.photo} sizes="48px" alt="" position={m.position} className={m.zoom} />
+                  </span>
+                </span>
+                <span className="absolute bottom-[1px] left-[1px] size-2.5 rounded-full border-2 border-white bg-[#2f9a58]" />
+                {agent ? (
+                  <AgentAvatar
+                    key={agent}
+                    name={agent}
+                    size="sm"
+                    className="absolute -right-1.5 -bottom-1 animate-pop ring-2 ring-white"
+                  />
+                ) : null}
+              </span>
+              <span className="mt-1.5 max-w-full truncate text-[11px] leading-4 font-medium text-ink">
+                <span className="sm:hidden">{m.short}</span>
+                <span className="hidden sm:inline">{m.name}</span>
+              </span>
+              <span
+                className={cn(
+                  "max-w-full truncate text-[10.5px] leading-[14px] transition-colors",
+                  agent ? "font-medium text-blue-data" : "text-ink-3",
+                )}
+              >
+                {agent ? (
+                  <>
+                    {agent}
+                    <span className="hidden sm:inline"> working</span>
+                  </>
+                ) : i === 0 ? (
+                  "This one"
+                ) : (
+                  "Online"
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </a>
+  );
+}
+
 const deck = [
   { card: "z-20 mx-2.5 bg-white sm:mx-3", row: "" },
   {
@@ -369,13 +458,26 @@ const deck = [
  *
  * `inSection` is for when it sits further down the page (LiveSection on
  * /v4): the photo loads lazily and the section's scroll reveal brings it in.
+ *
+ * `fit` (v7) drops the fade at the top: the cards only climb a little past
+ * the middle of the photo, all at full strength, and a card that no longer
+ * fits leaves whole (it fades out as it slides up) instead of being cut off.
  */
-export function HeroMachine({ inSection = false }: { inSection?: boolean }) {
+export function HeroMachine({ inSection = false, fit = false, strip = false }: { inSection?: boolean; fit?: boolean; strip?: boolean }) {
   const [ref, visible] = useVisible<HTMLDivElement>();
   const reduced = useReducedMotion();
   const log = useFeed(visible && !reduced);
   const bind = useRiseIn(log);
   const [open, setOpen] = useState(false);
+  const stack = useRef<HTMLOListElement>(null);
+
+  // with `fit`, mark the cards pushed past the top of the stack so they leave whole
+  useLayoutEffect(() => {
+    if (!fit || !stack.current) return;
+    for (const el of stack.current.children) {
+      (el as HTMLElement).toggleAttribute("data-gone", (el as HTMLElement).offsetTop < 0);
+    }
+  }, [fit, log]);
 
   return (
     <div
@@ -407,17 +509,27 @@ export function HeroMachine({ inSection = false }: { inSection?: boolean }) {
         {/* the team's work, rising up over the machine */}
         <div
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[58%] overflow-hidden px-3 pb-3 [mask-image:linear-gradient(to_bottom,transparent,black_38%)] sm:px-3.5 sm:pb-3.5"
+          className={cn(
+            "absolute inset-x-0 bottom-0 overflow-hidden px-3 pb-3 sm:px-3.5 sm:pb-3.5",
+            fit ? "h-[56%]" : "h-[58%] [mask-image:linear-gradient(to_bottom,transparent,black_38%)]",
+          )}
         >
-          <ol className="relative flex h-full flex-col justify-end gap-2">
+          <ol ref={stack} className="relative flex h-full flex-col justify-end gap-2">
             {log.map((e, i) => {
               const depth = log.length - 1 - i;
               return (
                 <li
                   key={e.id}
                   ref={bind(e.id)}
-                  className="shrink-0 origin-bottom transition-[opacity,scale] duration-700 ease-out"
-                  style={{ opacity: depth === 0 ? 1 : depth === 1 ? 0.9 : 0.6, scale: depth === 0 ? "1" : depth === 1 ? "0.97" : "0.94" }}
+                  className={cn(
+                    "shrink-0 origin-bottom transition-[opacity,scale] duration-700 ease-out",
+                    fit && "data-gone:opacity-0 data-gone:duration-300",
+                  )}
+                  style={
+                    fit
+                      ? { scale: depth === 0 ? "1" : "0.97" }
+                      : { opacity: depth === 0 ? 1 : depth === 1 ? 0.9 : 0.6, scale: depth === 0 ? "1" : depth === 1 ? "0.97" : "0.94" }
+                  }
                 >
                   <BeatCard beat={beats[e.beat]} still={reduced || e.id < 2} />
                 </li>
@@ -432,47 +544,51 @@ export function HeroMachine({ inSection = false }: { inSection?: boolean }) {
         </p>
       </div>
 
-      {/* the rest of the team's computers, stacked under this one */}
-      <div className="group relative -mt-6" data-open={open || undefined}>
-        <ul aria-label="Other computers on the team">
-          {fleet.map((m, idx) => (
-            <li
-              key={m.name}
-              className={cn(
-                "relative -mt-6 rounded-[20px] pt-[30px] pr-3.5 pb-2 pl-2 ring-1 ring-ink/6 ring-inset first:mt-0",
-                "shadow-[0_10px_22px_-12px_rgb(26_24_21/0.3)]",
-                "transition-[translate] duration-300 ease-out motion-reduce:transition-none",
-                deck[idx].card,
-              )}
-            >
-              <div
+      {strip ? (
+        <MachineStrip beat={log[log.length - 1]!.beat} />
+      ) : (
+        /* the rest of the team's computers, stacked under this one */
+        <div className="group relative -mt-6" data-open={open || undefined}>
+          <ul aria-label="Other computers on the team">
+            {fleet.map((m, idx) => (
+              <li
+                key={m.name}
                 className={cn(
-                  "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
-                  deck[idx].row,
+                  "relative -mt-6 rounded-[20px] pt-[30px] pr-3.5 pb-2 pl-2 ring-1 ring-ink/6 ring-inset first:mt-0",
+                  "shadow-[0_10px_22px_-12px_rgb(26_24_21/0.3)]",
+                  "transition-[translate] duration-300 ease-out motion-reduce:transition-none",
+                  deck[idx].card,
                 )}
               >
-                <PhotoDot name={m.photo} />
-                <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-[13px] font-medium text-ink">{m.name}</p>
-                  <p className="truncate text-[11.5px] text-ink-3">{m.detail}</p>
+                <div
+                  className={cn(
+                    "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
+                    deck[idx].row,
+                  )}
+                >
+                  <PhotoDot name={m.photo} />
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p className="truncate text-[13px] font-medium text-ink">{m.name}</p>
+                    <p className="truncate text-[11.5px] text-ink-3">{m.detail}</p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-ink-3">
+                    <StatusDot tone="green" />
+                    <span className="hidden sm:inline">{m.kind}</span>
+                  </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-ink-3">
-                  <StatusDot tone="green" />
-                  <span className="hidden sm:inline">{m.kind}</span>
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {/* touch has no hover: tap (or Enter) fans the deck out and back */}
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={open ? "Stack the other computers" : "Show all computers"}
-          className="absolute inset-x-0 top-6 bottom-0 z-30 cursor-pointer rounded-[20px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
-        />
-      </div>
+              </li>
+            ))}
+          </ul>
+          {/* touch has no hover: tap (or Enter) fans the deck out and back */}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-label={open ? "Stack the other computers" : "Show all computers"}
+            className="absolute inset-x-0 top-6 bottom-0 z-30 cursor-pointer rounded-[20px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+          />
+        </div>
+      )}
     </div>
   );
 }

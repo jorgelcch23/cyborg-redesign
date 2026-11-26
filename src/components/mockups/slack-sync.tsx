@@ -24,7 +24,12 @@ const messages: Msg[] = [
   { who: { name: "Theo", kind: "human" }, from: "cyborg", time: "10:06", text: <>{mention("Apex")} does the invoice email have the new logo yet?</> },
 ];
 
-export function SlackSync() {
+/**
+ * `compact` (v7): the two windows drawn smaller inside the same frame (narrower,
+ * smaller type and faces, the thread fading out at the top instead of being
+ * cut), so the background breathes around them.
+ */
+export function SlackSync({ compact = false }: { compact?: boolean }) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const reduced = useReducedMotion();
   const [step, setStep] = useState(1);
@@ -46,32 +51,37 @@ export function SlackSync() {
         <div className="absolute inset-0 bg-[#e8efe4]/55" />
       </div>
 
-      <div className="flex flex-col gap-0 p-4 sm:relative sm:h-[440px] sm:p-0">
+      <div className={cn("flex flex-col gap-0 p-4 sm:relative sm:h-[440px] sm:p-0", compact && "px-6 py-7")}>
         <Window
-          className="sm:absolute sm:top-7 sm:left-7 sm:w-[68%]"
+          compact={compact}
+          className={compact ? "sm:absolute sm:top-10 sm:left-10 sm:w-[58%]" : "sm:absolute sm:top-7 sm:left-7 sm:w-[68%]"}
           title={
             <>
-              <BrandIcon name="slack" size={13} /> Slack
+              <BrandIcon name="slack" size={compact ? 11 : 13} /> Slack
             </>
           }
         >
           {shown.map((m, i) => (
-            <Line key={i} m={m} side="slack" />
+            <Line key={i} m={m} side="slack" compact={compact} />
           ))}
         </Window>
         <Window
-          className="z-10 -mt-6 ml-6 sm:absolute sm:right-7 sm:bottom-7 sm:mt-0 sm:ml-0 sm:w-[68%]"
+          compact={compact}
+          className={cn(
+            "z-10 -mt-6 ml-6 sm:mt-0 sm:ml-0",
+            compact ? "sm:absolute sm:right-10 sm:bottom-10 sm:w-[58%]" : "sm:absolute sm:right-7 sm:bottom-7 sm:w-[68%]",
+          )}
           title={
             <>
-              <span className="grid size-[15px] place-items-center rounded-[4px] bg-ink text-white">
-                <LogoMark className="h-[9px]" />
+              <span className={cn("grid place-items-center rounded-[4px] bg-ink text-white", compact ? "size-[13px]" : "size-[15px]")}>
+                <LogoMark className={compact ? "h-[8px]" : "h-[9px]"} />
               </span>
               Cyborg
             </>
           }
         >
           {shown.map((m, i) => (
-            <Line key={i} m={m} side="cyborg" />
+            <Line key={i} m={m} side="cyborg" compact={compact} />
           ))}
         </Window>
       </div>
@@ -79,35 +89,50 @@ export function SlackSync() {
   );
 }
 
-function Window({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
+function Window({ title, children, className, compact }: { title: ReactNode; children: ReactNode; className?: string; compact?: boolean }) {
+  const dot = compact ? "size-1.5 rounded-full bg-line-2" : "size-2 rounded-full bg-line-2";
   return (
-    <div className={cn("overflow-hidden rounded-xl bg-white shadow-float", className)}>
-      <div className="relative flex h-8 items-center border-b border-line px-3">
+    <div className={cn("overflow-hidden bg-white shadow-float", compact ? "rounded-[10px]" : "rounded-xl", className)}>
+      <div className={cn("relative flex items-center border-b border-line", compact ? "h-7 px-2.5" : "h-8 px-3")}>
         <div className="flex gap-1" aria-hidden>
-          <span className="size-2 rounded-full bg-line-2" />
-          <span className="size-2 rounded-full bg-line-2" />
-          <span className="size-2 rounded-full bg-line-2" />
+          <span className={dot} />
+          <span className={dot} />
+          <span className={dot} />
         </div>
-        <span className="absolute left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 text-[12px] font-medium text-ink-2">
+        <span
+          className={cn(
+            "absolute left-1/2 inline-flex -translate-x-1/2 items-center font-medium text-ink-2",
+            compact ? "gap-1 text-[11px]" : "gap-1.5 text-[12px]",
+          )}
+        >
           {title}
         </span>
       </div>
-      <div className="flex items-center gap-1.5 border-b border-line px-3.5 py-2 text-[13px]">
+      <div className={cn("flex items-center gap-1.5 border-b border-line", compact ? "px-3 py-1.5 text-[11.5px]" : "px-3.5 py-2 text-[13px]")}>
         <span className="text-ink-3">#</span>
         <span className="font-semibold text-ink">billing</span>
       </div>
-      <ol className="flex h-[188px] flex-col justify-end gap-2.5 overflow-hidden px-3.5 py-3">{children}</ol>
+      <ol
+        className={cn(
+          "flex flex-col justify-end overflow-hidden",
+          compact
+            ? "h-[158px] gap-2 px-3 py-2.5 [mask-image:linear-gradient(to_bottom,transparent,black_28px)]"
+            : "h-[188px] gap-2.5 px-3.5 py-3",
+        )}
+      >
+        {children}
+      </ol>
     </div>
   );
 }
 
-function Line({ m, side }: { m: Msg; side: "slack" | "cyborg" }) {
+function Line({ m, side, compact }: { m: Msg; side: "slack" | "cyborg"; compact?: boolean }) {
   const foreign = m.from !== side;
   return (
-    <li className="flex animate-rise gap-2.5">
-      <Avatar person={m.who} />
+    <li className={cn("flex shrink-0 animate-rise", compact ? "gap-2" : "gap-2.5")}>
+      <Avatar person={m.who} size={compact ? "sm" : "md"} className={compact ? "mt-0.5" : undefined} />
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+        <div className={cn("flex flex-wrap items-center", compact ? "gap-1 text-[11px] leading-4" : "gap-1.5 text-[12.5px]")}>
           <span className="font-semibold text-ink">{m.who.name}</span>
           {m.who.kind === "agent" ? <AgentBadge /> : null}
           {foreign ? (
@@ -119,9 +144,9 @@ function Line({ m, side }: { m: Msg; side: "slack" | "cyborg" }) {
               </span>
             )
           ) : null}
-          <span className="text-[10.5px] text-ink-4">{m.time}</span>
+          <span className={cn("text-ink-4", compact ? "text-[9.5px]" : "text-[10.5px]")}>{m.time}</span>
         </div>
-        <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-2">{m.text}</p>
+        <p className={cn("text-ink-2", compact ? "text-[11px] leading-[1.45]" : "mt-0.5 text-[12.5px] leading-[1.45]")}>{m.text}</p>
       </div>
     </li>
   );

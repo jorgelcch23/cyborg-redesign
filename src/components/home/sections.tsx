@@ -239,7 +239,8 @@ export function AccountsSection() {
 /* Sessions: channels, terminals, browser                               */
 /* ------------------------------------------------------------------ */
 
-export function SessionsSection() {
+/** `logos` (v7): the CRM in the agent's browser shows each account's mark. */
+export function SessionsSection({ logos = false }: { logos?: boolean }) {
   return (
     <Section id="sessions">
       <Container>
@@ -252,7 +253,7 @@ export function SessionsSection() {
           lead="Every session sits next to the thread that started it: the real terminal it runs, and a browser of its own when it needs one. Watch it, type into it, or take over."
         />
         <div data-reveal className="mt-12">
-          <IncidentTerminal />
+          <IncidentTerminal logos={logos} />
         </div>
         <NoteGrid
           items={[
@@ -284,7 +285,8 @@ const tools: { name: string; icon: BrandName }[] = [
   { name: "Microsoft Teams", icon: "teams" },
 ];
 
-export function SlackSection() {
+/** `compact` (v7): the Slack and Cyborg windows are drawn smaller inside the frame. */
+export function SlackSection({ compact = false }: { compact?: boolean }) {
   const points = [
     { icon: <ArrowLeftRight />, text: "Channels, threads and reactions sync both ways" },
     { icon: <AtSign />, text: "@mention any agent from Slack and it answers there" },
@@ -314,7 +316,7 @@ export function SlackSection() {
           </ul>
         </div>
         <div data-reveal>
-          <SlackSync />
+          <SlackSync compact={compact} />
         </div>
       </Container>
 

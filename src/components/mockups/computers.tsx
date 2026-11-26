@@ -59,6 +59,21 @@ const slides: Slide[] = [
   },
 ];
 
+/**
+ * v7's walking row brings back the fifth card. v1 dropped it so its grid
+ * would not scroll sideways; this row moves on its own, so nobody has to.
+ */
+const rowSlides: Slide[] = [
+  ...slides,
+  {
+    photo: "aisle",
+    position: "50% 40%",
+    title: "Cloud agents, too.",
+    body: "Bring agents that live in the cloud into the same channels, next to the ones on your machines.",
+    overlay: CloudOverlay,
+  },
+];
+
 function useBeat(run: boolean) {
   const [t, setT] = useState(0);
   useEffect(() => {
@@ -84,32 +99,187 @@ export function ComputerCards() {
       ref={ref}
       className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scroll-padding-inline:1rem] sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 lg:gap-3.5"
     >
-      {slides.map((s) => {
-        const Art = "art" in s ? s.art : s.overlay;
-        return (
-          <li key={s.title} data-reveal className="w-[80vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-            <figure>
-              <div className="relative aspect-[4/4.8] overflow-hidden rounded-[22px] bg-sand-3">
-                {"art" in s ? (
-                  <Art t={t} />
-                ) : (
-                  <>
-                    <Photo name={s.photo} sizes="(min-width: 1024px) 290px, (min-width: 640px) 50vw, 80vw" position={s.position} />
-                    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/0 to-black/10" />
-                    <div className="absolute inset-0" aria-hidden>
-                      <Art t={t} />
-                    </div>
-                  </>
-                )}
-              </div>
-              <figcaption className="mt-4 pr-4 text-[15px] leading-6 text-pretty text-ink-3">
-                <span className="font-medium text-ink">{s.title}</span> {s.body}
-              </figcaption>
-            </figure>
-          </li>
-        );
-      })}
+      {slides.map((s) => (
+        <li key={s.title} data-reveal className="w-[80vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+          <SlideFigure s={s} t={t} sizes="(min-width: 1024px) 290px, (min-width: 640px) 50vw, 80vw" />
+        </li>
+      ))}
     </ul>
+  );
+}
+
+function SlideFigure({ s, t, sizes }: { s: Slide; t: number; sizes: string }) {
+  const Art = "art" in s ? s.art : s.overlay;
+  return (
+    <figure>
+      <div className="relative aspect-[4/4.8] overflow-hidden rounded-[22px] bg-sand-3">
+        {"art" in s ? (
+          <Art t={t} />
+        ) : (
+          <>
+            <Photo name={s.photo} sizes={sizes} position={s.position} />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/0 to-black/10" />
+            <div className="absolute inset-0" aria-hidden>
+              <Art t={t} />
+            </div>
+          </>
+        )}
+      </div>
+      <figcaption className="mt-4 pr-4 text-[15px] leading-6 text-pretty text-ink-3">
+        <span className="font-medium text-ink">{s.title}</span> {s.body}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* the five cards as a row that walks with the page (v7) --------------- */
+
+/** Copies of the five cards in the track: enough to cover a wide screen with one set to spare. */
+const COPIES = 3;
+/** Resting speed, px per second, and how far the row moves per px the page scrolls. */
+const WALK = 28;
+const PUSH = 0.9;
+
+/**
+ * v7: the five cards as an endless row with no arrows and nothing to swipe.
+ * It walks slowly on its own; scrolling the page pushes it along, and
+ * scrolling back up turns it around, and it keeps walking that way. Hover
+ * slows it to a stop, so a card can be read. One rAF loop writes the
+ * transform straight to the track (no re-renders) and runs only while the
+ * row is on screen. Reduced motion gets a plain row you can scroll.
+ *
+ * On a computer (lg+) the row is one set, tucked in at the left in line
+ * with the heading and running off the right. When the section reaches the
+ * screen it pins, heading and all, and the page holds still: scrolling only
+ * slides the cards, the way you scroll, until the last card lines up with
+ * the right edge of the column. Then the page carries on down. Scrolling up
+ * plays it backwards. The wrapper is made as tall as the pinned block plus
+ * the distance the row travels (times TRAVEL), so the sticky block inside it
+ * gets exactly that much scroll.
+ */
+const TRAVEL = 1.25;
+
+export function ComputerMarquee({ header }: { header?: ReactNode }) {
+  const [ref, visible] = useVisible<HTMLDivElement>("0px 0px -10% 0px");
+  const reduced = useReducedMotion();
+  const beat = useBeat(visible && !reduced);
+  const t = reduced ? STILL : beat;
+  const pin = useRef<HTMLDivElement>(null);
+  const stick = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLUListElement>(null);
+  const hover = useRef(false);
+
+  // lg+: line the row up with the 1200px column, size the wrapper, and center the pinned block
+  useLayoutEffect(() => {
+    const wrap = pin.current;
+    const block = stick.current;
+    const el = track.current;
+    if (!wrap || !block || !el) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const size = () => {
+      const on = wide.matches && !reduced;
+      if (!on) {
+        el.style.paddingInline = "";
+        wrap.style.height = "";
+        block.style.top = "";
+        return;
+      }
+      const w = el.parentElement!.clientWidth;
+      el.style.paddingInline = `${Math.max(24, (w - 1200) / 2 + 24)}px`;
+      const room = Math.max(0, el.offsetWidth - w);
+      const h = block.offsetHeight;
+      const vh = window.innerHeight;
+      wrap.style.height = `${h + room * TRAVEL}px`;
+      // centered under the 64px header; on a short screen, high enough that the cards show whole
+      block.style.top = `${Math.min(Math.max(64, (vh - h + 64) / 2), vh - h - 16)}px`;
+    };
+    size();
+    const ro = new ResizeObserver(size);
+    ro.observe(el);
+    ro.observe(block);
+    wide.addEventListener("change", size);
+    window.addEventListener("resize", size);
+    return () => {
+      ro.disconnect();
+      wide.removeEventListener("change", size);
+      window.removeEventListener("resize", size);
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    const el = track.current;
+    const wrap = pin.current;
+    const block = stick.current;
+    if (!el || !wrap || !block || !visible || reduced) return;
+    let raf = 0;
+    let last = performance.now();
+    let y = window.scrollY;
+    let x = Number(el.dataset.x ?? 0);
+    let dir = Number(el.dataset.dir ?? -1);
+    let speed = 1;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const dy = window.scrollY - y;
+      y = window.scrollY;
+      if (wide.matches) {
+        const room = Math.max(0, el.offsetWidth - el.parentElement!.clientWidth);
+        // how far the sticky block has been carried down its wrapper is how far the page has scrolled while pinned
+        const held = block.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
+        const to = room ? -Math.min(1, Math.max(0, held / (room * TRAVEL))) * room : 0;
+        x += (to - x) * Math.min(1, dt * 14);
+        el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+        el.dataset.x = String(x);
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      if (dy !== 0) dir = dy > 0 ? -1 : 1;
+      speed += ((hover.current ? 0 : 1) - speed) * Math.min(1, dt * 4);
+      // one set of cards (card 0 to its copy): the track repeats, so wrapping by it is seamless
+      const set = (el.children[rowSlides.length] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
+      x += dir * WALK * speed * dt - dy * PUSH;
+      x = ((x % set) - set) % set;
+      el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+      el.dataset.x = String(x);
+      el.dataset.dir = String(dir);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [visible, reduced]);
+
+  return (
+    <div ref={pin}>
+      <div ref={stick} className="lg:sticky">
+        {header}
+        <div
+          ref={ref}
+          data-reveal
+          className={cn("w-full", header && "mt-10 sm:mt-12", reduced ? "no-scrollbar overflow-x-auto" : "overflow-hidden")}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") hover.current = true;
+          }}
+          onPointerLeave={() => {
+            hover.current = false;
+          }}
+        >
+          <ul ref={track} className="flex w-max gap-3.5 px-2 will-change-transform sm:gap-4">
+            {Array.from({ length: reduced ? 1 : COPIES }, (_, copy) =>
+              rowSlides.map((s) => (
+                <li
+                  key={`${copy}-${s.title}`}
+                  aria-hidden={copy > 0 || undefined}
+                  className={cn("w-[min(78vw,300px)] shrink-0 lg:w-[340px]", copy > 0 && "lg:hidden")}
+                >
+                  <SlideFigure s={s} t={t} sizes="340px" />
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -376,6 +546,35 @@ function CapacityOverlay({ t }: { t: number }) {
   );
 }
 
+/**
+ * Bright data-centre aisle: one join notification near the top. The live
+ * status sits inside it, since white text would vanish on this photo.
+ */
+function CloudOverlay() {
+  return (
+    <div className="absolute inset-x-4 top-[18%]">
+      <Glass className="p-2.5 pr-3">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f4ede6]">
+            <BrandIcon name="claude" size={18} />
+          </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="flex items-baseline justify-between gap-2 text-[12.5px] font-semibold">
+              Claude Code
+              <span className="text-[10.5px] font-normal text-ink-3">9:41 AM</span>
+            </p>
+            <p className="mt-0.5 truncate text-[12px] text-ink-2">Cloud agent · joined #eng</p>
+          </div>
+        </div>
+        <p className="mt-2.5 flex items-center gap-1.5 border-t border-ink/8 pt-2 text-[11px] text-ink-3">
+          <LoaderCircle className="size-3 motion-safe:animate-spin" />
+          Picking up CYBORG-88 from the board
+        </p>
+      </Glass>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Fleet panel: the workspace's computers at a glance                  */
 /* ------------------------------------------------------------------ */
@@ -391,7 +590,7 @@ type Row = {
   access: "Owner" | "Granted" | "Ask";
 };
 
-const rows: Row[] = [
+export const rows: Row[] = [
   { name: "Mac Ultra", kind: "Workspace", online: true, mem: [51, 192], ssd: [315, 1000], agents: ["Max", "Saul", "Iris"], access: "Granted" },
   { name: "NVIDIA DGX", kind: "Workspace", online: true, mem: [84, 128], ssd: [3500, 4000], agents: ["Quinn", "Lena"], access: "Granted" },
   { name: "Mac-mini-2", kind: "Workspace", online: true, mem: [43, 64], ssd: [244, 512], agents: ["Apex", "Rhys"], access: "Granted" },
@@ -400,7 +599,7 @@ const rows: Row[] = [
   { name: "Theo's ThinkPad", kind: "Personal", owner: "Theo", online: false, mem: [7, 32], ssd: [51, 512], agents: [], access: "Ask" },
 ];
 
-const MEM_TOTAL = rows.reduce((sum, r) => sum + r.mem[1], 0);
+export const MEM_TOTAL = rows.reduce((sum, r) => sum + r.mem[1], 0);
 
 /*
  * Live mode (/v4): the panel plays a short loop of what a fleet does on its
@@ -414,7 +613,7 @@ const DGX = 1;
 const M1 = 3;
 const THEO = 5;
 
-type Tone = "red" | "blue" | "green" | "gray";
+export type Tone = "red" | "blue" | "green" | "gray";
 
 type Step = {
   hold: number;
@@ -462,9 +661,9 @@ const drift: [number, number, number][] = [
   [49, 41, 16],
 ];
 
-type Frame = Step & { mem: number[]; agents: string[][]; online: boolean[] };
+export type Frame = Step & { mem: number[]; agents: string[][]; online: boolean[] };
 
-const frames: Frame[] = (() => {
+export const frames: Frame[] = (() => {
   let mem = rows.map((r) => r.mem[0]);
   let agents = rows.map((r) => r.agents);
   let online = rows.map((r) => r.online);
@@ -492,7 +691,7 @@ const dot: Record<Tone, string> = {
 };
 
 /** Eases a number to its new value, so counts tick over instead of jumping. */
-function useTween(target: number, ms = 800) {
+export function useTween(target: number, ms = 800) {
   const [shown, setShown] = useState(target);
   const at = useRef(target);
   useEffect(() => {
@@ -517,7 +716,7 @@ function Count({ value }: { value: number }) {
   return Math.round(useTween(value));
 }
 
-function fmt(gb: number) {
+export function fmt(gb: number) {
   return gb >= 1000 ? `${(gb / 1000).toFixed(1)} TB` : `${gb} GB`;
 }
 

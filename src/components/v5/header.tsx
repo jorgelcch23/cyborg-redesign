@@ -11,7 +11,7 @@ import { Logo } from "@/components/site/logo";
  * button on the right. It sticks, and picks up a hairline once the page
  * scrolls under it.
  */
-export function HeaderV5() {
+export function HeaderV5({ home = "/v5" }: { home?: string }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function HeaderV5() {
       )}
     >
       <div className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-10 px-4 sm:px-8">
-        <Link href="/v5" aria-label="Cyborg home" className="rounded-md">
+        <Link href={home} aria-label="Cyborg home" className="rounded-md">
           <Logo />
         </Link>
 
