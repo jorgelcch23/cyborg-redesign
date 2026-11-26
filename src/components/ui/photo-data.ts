@@ -163,3 +163,14 @@ export const photoData = {
 } as const;
 
 export const people = ["Ana","Theo","Seb","Owen","Maya","Rodrigo","Iris","Apex","Nova","Juno","Rick","Echo","Atlas","Max","Saul","Quinn","Lena","Rhys"] as const;
+
+export const cutoutData = {
+  "cyborgHead": {
+    "width": 669,
+    "height": 1065,
+    "widths": [
+      640,
+      669
+    ]
+  }
+} as const;
