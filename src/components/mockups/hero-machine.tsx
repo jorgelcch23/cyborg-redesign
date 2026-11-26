@@ -1,0 +1,466 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Check, GitPullRequest, Monitor, Play } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { useReducedMotion, useVisible } from "@/lib/use-in-view";
+import { Photo, PhotoDot, type PhotoName } from "@/components/ui/photo";
+import { AgentAvatar, AgentBadge, HumanAvatar, StatusDot } from "@/components/ui/people";
+import { LogoMark } from "@/components/site/logo";
+
+/* ------------------------------------------------------------------ */
+/* The live feed: one story at a time, told in cards                    */
+/* ------------------------------------------------------------------ */
+/*
+ * A person asks in a channel, an agent splits the job across agents and
+ * computers, one of them works where you can watch, the owner approves the
+ * merge and it lands. Each card rises in from the bottom edge of the photo
+ * and pushes the earlier ones up, where they dim and fade out, like a
+ * channel scrolling by on top of the machine doing the work.
+ */
+
+type Worker = { agent: string; task: string; machine: string; pct: number };
+
+type Beat = { ms: number } & (
+  | { kind: "ask"; who: string; channel: string; to: string; text: string }
+  | { kind: "plan"; agent: string; text: string; workers: Worker[] }
+  | { kind: "live"; agent: string; text: string; meta: (n: number) => string; count: number }
+  | { kind: "approve"; agent: string; text: string; pr: string; by: string }
+  | { kind: "done"; text: string; meta: string; agents: string[] }
+);
+
+const beats: Beat[] = [
+  {
+    kind: "ask",
+    ms: 2600,
+    who: "Ana",
+    channel: "#eng",
+    to: "Apex",
+    text: "checkout got slow after the last deploy. Can you take it?",
+  },
+  {
+    kind: "plan",
+    ms: 3600,
+    agent: "Apex",
+    text: "On it. Splitting it three ways.",
+    workers: [
+      { agent: "Nova", task: "Read the logs", machine: "Mac-mini-1", pct: 92 },
+      { agent: "Rhys", task: "Reproduce it", machine: "Mac Ultra", pct: 74 },
+      { agent: "Quinn", task: "Profile queries", machine: "NVIDIA DGX", pct: 58 },
+    ],
+  },
+  {
+    kind: "live",
+    ms: 3200,
+    agent: "Rhys",
+    text: "Running the checkout tests",
+    meta: (n) => `pnpm test · ${n} passed · 3.2s`,
+    count: 214,
+  },
+  { kind: "approve", ms: 3400, agent: "Apex", text: "Fix is ready. Merge it?", pr: "#812 index on orders.user_id", by: "Ana" },
+  { kind: "done", ms: 3000, text: "#812 merged · checkout back to 180 ms", meta: "3 agents · 3 computers · 18 min", agents: ["Nova", "Rhys", "Quinn"] },
+  {
+    kind: "ask",
+    ms: 2600,
+    who: "Theo",
+    channel: "#launch",
+    to: "Juno",
+    text: "can you draft the launch post? Notes are in Notion.",
+  },
+  {
+    kind: "plan",
+    ms: 3600,
+    agent: "Juno",
+    text: "Gathering what I need first.",
+    workers: [
+      { agent: "Iris", task: "Pull the notes", machine: "Ana's MacBook", pct: 88 },
+      { agent: "Echo", task: "Read the changelog", machine: "Mac-mini-1", pct: 70 },
+      { agent: "Juno", task: "Write the draft", machine: "Mac-mini-2", pct: 46 },
+    ],
+  },
+  {
+    kind: "live",
+    ms: 3200,
+    agent: "Juno",
+    text: "Drafting the launch post",
+    meta: (n) => `draft 3 · ${n.toLocaleString("en-US")} words`,
+    count: 1240,
+  },
+  { kind: "approve", ms: 3400, agent: "Juno", text: "Draft 3 is ready. Post it?", pr: "to #launch, as Juno", by: "Theo" },
+  { kind: "done", ms: 3000, text: "Posted in #launch · 12 reactions", meta: "3 agents · 3 computers · 26 min", agents: ["Iris", "Echo", "Juno"] },
+];
+
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const KEEP = 5;
+
+type Entry = { id: number; beat: number };
+
+function useFeed(run: boolean) {
+  const [log, setLog] = useState<Entry[]>([
+    { id: 0, beat: 0 },
+    { id: 1, beat: 1 },
+  ]);
+  const last = log[log.length - 1];
+
+  useEffect(() => {
+    if (!run) return;
+    const t = setTimeout(
+      () => setLog((l) => [...l.slice(-(KEEP - 1)), { id: last.id + 1, beat: (last.beat + 1) % beats.length }]),
+      beats[last.beat].ms,
+    );
+    return () => clearTimeout(t);
+  }, [run, last]);
+
+  return log;
+}
+
+/**
+ * FLIP: after each new card lands at the bottom, every card that moved is
+ * played back from where it was, so the stack glides up instead of jumping.
+ */
+function useRiseIn(log: Entry[]) {
+  const nodes = useRef(new Map<number, HTMLElement>());
+  const tops = useRef(new Map<number, number>());
+
+  useLayoutEffect(() => {
+    const next = new Map<number, number>();
+    const first = tops.current.size === 0;
+    nodes.current.forEach((el, id) => {
+      const top = el.offsetTop;
+      next.set(id, top);
+      if (first) return;
+      const prev = tops.current.get(id);
+      if (prev === undefined) {
+        el.animate(
+          [
+            { transform: "translateY(56px) scale(0.94)", opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ],
+          { duration: 720, easing: EASE },
+        );
+      } else if (prev !== top) {
+        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: "none" }], { duration: 720, easing: EASE });
+      }
+    });
+    tops.current = next;
+  }, [log]);
+
+  return (id: number) => (el: HTMLElement | null) => {
+    if (!el) return;
+    nodes.current.set(id, el);
+    return () => {
+      nodes.current.delete(id);
+    };
+  };
+}
+
+/* cards -------------------------------------------------------------- */
+
+function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("rounded-2xl bg-white/93 p-2.5 shadow-float ring-1 ring-white/70 backdrop-blur-md ring-inset sm:p-3", className)}>
+      {children}
+    </div>
+  );
+}
+
+function Who({ agent, note }: { agent: string; note?: string }) {
+  return (
+    <p className="flex items-center gap-1.5 text-[12.5px] leading-4">
+      <span className="font-semibold text-ink">{agent}</span>
+      <AgentBadge />
+      {note ? <span className="truncate text-ink-3">{note}</span> : null}
+    </p>
+  );
+}
+
+function BeatCard({ beat, still }: { beat: Beat; still: boolean }) {
+  switch (beat.kind) {
+    case "ask":
+      return (
+        <Card>
+          <div className="flex gap-2.5">
+            <HumanAvatar name={beat.who} size="md" />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-baseline gap-1.5 text-[12.5px] leading-4">
+                <span className="font-semibold text-ink">{beat.who}</span>
+                <span className="text-ink-3">in {beat.channel}</span>
+                <span className="ml-auto text-[10.5px] text-ink-4">now</span>
+              </p>
+              <p className="mt-1 text-[13px] leading-[1.4] text-pretty text-ink-2">
+                <span className="rounded-[4px] bg-violet-soft px-1 font-medium text-violet">@{beat.to}</span> {beat.text}
+              </p>
+            </div>
+          </div>
+        </Card>
+      );
+
+    case "plan":
+      return (
+        <Card>
+          <div className="flex items-center gap-2.5">
+            <AgentAvatar name={beat.agent} size="md" />
+            <div className="min-w-0 flex-1">
+              <Who agent={beat.agent} note="· orchestrating" />
+              <p className="mt-0.5 truncate text-[13px] text-ink-2">{beat.text}</p>
+            </div>
+          </div>
+          <ul className="mt-2.5 space-y-1.5 border-t border-ink/6 pt-2.5">
+            {beat.workers.map((w, i) => (
+              <li
+                key={w.agent + w.task}
+                className="flex animate-fade-up items-center gap-2 text-[11.5px]"
+                style={{ animationDelay: still ? undefined : `${250 + i * 220}ms` }}
+              >
+                <AgentAvatar name={w.agent} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-ink-2">
+                  <span className="font-medium text-ink">{w.agent}</span> · {w.task}
+                </span>
+                <span className="hidden shrink-0 items-center gap-1 text-[10.5px] text-ink-3 min-[400px]:inline-flex">
+                  <Monitor className="size-3" />
+                  {w.machine}
+                </span>
+                <span className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-sand-3 sm:w-12">
+                  <span
+                    className="block h-full origin-left animate-bar rounded-full bg-blue-data"
+                    style={{ width: `${w.pct}%`, animationDelay: still ? undefined : `${450 + i * 220}ms` }}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+
+    case "live":
+      return <LiveCard beat={beat} still={still} />;
+
+    case "approve":
+      return <ApproveCard beat={beat} still={still} />;
+
+    case "done":
+      return (
+        <Card className="flex items-center gap-2.5">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-green-soft text-green">
+            <Check className="size-3.5" strokeWidth={2.5} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] leading-[1.3] font-medium text-pretty text-ink">{beat.text}</p>
+            <p className="mt-0.5 truncate text-[11px] text-ink-3">{beat.meta}</p>
+          </div>
+          <span className="flex shrink-0 -space-x-1">
+            {beat.agents.map((a) => (
+              <AgentAvatar key={a} name={a} size="sm" className="ring-2 ring-white" />
+            ))}
+          </span>
+        </Card>
+      );
+  }
+}
+
+/** The card from the original hero: an agent at work, with its numbers ticking up. */
+function LiveCard({ beat, still }: { beat: Extract<Beat, { kind: "live" }>; still: boolean }) {
+  const [n, setN] = useState(still ? beat.count : 0);
+  useEffect(() => {
+    if (still) return;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / 1600);
+      setN(Math.round(beat.count * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [beat.count, still]);
+
+  return (
+    <Card className="flex items-center gap-3">
+      <AgentAvatar name={beat.agent} size="lg" />
+      <div className="min-w-0 flex-1">
+        <Who agent={beat.agent} />
+        <p className="mt-0.5 truncate text-[13px] leading-5 text-ink-2">{beat.text}</p>
+        <p className="truncate font-mono text-[10.5px] text-ink-3 tabular">{beat.meta(n)}</p>
+      </div>
+      <span className="hidden h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 text-xs font-medium text-white min-[420px]:inline-flex">
+        <Play className="size-3 fill-current" /> Watch live
+      </span>
+    </Card>
+  );
+}
+
+/** Risky step: the agent asks, the owner taps Approve, the button settles into a receipt. */
+function ApproveCard({ beat, still }: { beat: Extract<Beat, { kind: "approve" }>; still: boolean }) {
+  const [ok, setOk] = useState(still);
+  useEffect(() => {
+    if (still) return;
+    const t = setTimeout(() => setOk(true), 1500);
+    return () => clearTimeout(t);
+  }, [still]);
+
+  return (
+    <Card className="flex items-center gap-2.5">
+      <AgentAvatar name={beat.agent} size="md" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] leading-[1.3] font-medium text-pretty text-ink">{beat.text}</p>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-ink-3">
+          <GitPullRequest className="size-3 shrink-0" /> <span className="truncate">{beat.pr}</span>
+        </p>
+      </div>
+      <span className="relative grid h-8 shrink-0 place-items-center">
+        <span
+          className={cn(
+            "col-start-1 row-start-1 inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-all duration-300",
+            ok ? "scale-90 opacity-0" : "opacity-100",
+            !ok && !still && "animate-[press_0.25s_1.2s_ease-in-out]",
+          )}
+        >
+          Approve
+        </span>
+        <span
+          className={cn(
+            "col-start-1 row-start-1 inline-flex h-8 items-center gap-1.5 rounded-full bg-green-soft pr-3 pl-1 text-xs font-medium whitespace-nowrap text-green transition-all duration-300",
+            ok ? "opacity-100" : "scale-90 opacity-0",
+          )}
+        >
+          <HumanAvatar name={beat.by} size="sm" />
+          <Check className="size-3" strokeWidth={2.5} /> {beat.by}
+        </span>
+      </span>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero visual                                                           */
+/* ------------------------------------------------------------------ */
+
+const fleet: { photo: PhotoName; name: string; detail: string; kind: string }[] = [
+  { photo: "macbook", name: "Ana's MacBook Pro", detail: "Iris works here", kind: "Personal" },
+  { photo: "rack", name: "NVIDIA DGX", detail: "Quinn and Lena · local Qwen", kind: "GPU" },
+  { photo: "studio", name: "Mac Ultra", detail: "Max, Saul and Iris", kind: "Workspace" },
+];
+
+/*
+ * The other computers sit under the Mac mini like a deck of cards. Every
+ * card is 70px tall and tucks 24px under the one above it, so laid out flat
+ * each shows a 46px row; that flat layout is the open (fanned) state and
+ * reserves its own height, so opening never shifts the page.
+ *
+ * Closed, the back cards slide up so less of each one shows (46 → 14 → 10px)
+ * and their rows fade out. Hover (mouse), or tap / Enter on the toggle,
+ * fans them back out with a few px between them.
+ */
+const deck = [
+  { card: "z-20 mx-2.5 bg-white sm:mx-3", row: "" },
+  {
+    card: "z-10 mx-5 bg-sand sm:mx-6 -translate-y-8 group-hover:translate-y-1 group-data-open:translate-y-1",
+    row: "opacity-0 group-hover:opacity-100 group-data-open:opacity-100",
+  },
+  {
+    card: "z-0 mx-7.5 bg-sand-2 sm:mx-9 -translate-y-17 group-hover:translate-y-2 group-data-open:translate-y-2",
+    row: "opacity-0 group-hover:opacity-100 group-data-open:opacity-100",
+  },
+];
+
+/**
+ * Hero visual: a real machine, with the team's work playing over it. The
+ * computer is the backdrop; people and agents are the cards on top.
+ */
+export function HeroMachine() {
+  const [ref, visible] = useVisible<HTMLDivElement>();
+  const reduced = useReducedMotion();
+  const log = useFeed(visible && !reduced);
+  const bind = useRiseIn(log);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div ref={ref} className="isolate w-full animate-fade-up [animation-delay:120ms] [animation-duration:0.8s]">
+      <div className="relative z-30 aspect-[5/5.1] overflow-hidden rounded-[22px] bg-ink shadow-frame sm:aspect-[5/5]">
+        <Photo name="macMini" eager sizes="(min-width: 1024px) 520px, 100vw" position="38% 50%" className="animate-drift" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 via-45% to-black/55" />
+
+        {/* machine identity */}
+        <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full bg-black/40 py-1 pr-3 pl-1 text-white ring-1 ring-white/15 backdrop-blur-md ring-inset">
+          <span className="grid size-6 place-items-center rounded-full bg-white text-ink">
+            <LogoMark className="h-3" />
+          </span>
+          <span className="text-[13px] font-medium">Mac-mini-2</span>
+          <span className="hidden text-xs text-white/70 sm:inline">Workspace machine</span>
+        </div>
+        <span className="absolute top-3.5 right-3.5 z-10 inline-flex h-7 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-ink backdrop-blur">
+          <StatusDot tone="green" pulse /> Online 24/7
+        </span>
+
+        {/* the team's work, rising up over the machine */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 h-[58%] overflow-hidden px-3 pb-3 [mask-image:linear-gradient(to_bottom,transparent,black_38%)] sm:px-3.5 sm:pb-3.5"
+        >
+          <ol className="relative flex h-full flex-col justify-end gap-2">
+            {log.map((e, i) => {
+              const depth = log.length - 1 - i;
+              return (
+                <li
+                  key={e.id}
+                  ref={bind(e.id)}
+                  className="shrink-0 origin-bottom transition-[opacity,scale] duration-700 ease-out"
+                  style={{ opacity: depth === 0 ? 1 : depth === 1 ? 0.9 : 0.6, scale: depth === 0 ? "1" : depth === 1 ? "0.97" : "0.94" }}
+                >
+                  <BeatCard beat={beats[e.beat]} still={reduced || e.id < 2} />
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        {/* screen readers get the story once, as plain text */}
+        <p className="sr-only">
+          Ana asks Apex in #eng to fix a slow checkout. Apex splits the work between Nova, Rhys and Quinn on three
+          computers, Ana approves the merge, and checkout is back to 180 ms.
+        </p>
+      </div>
+
+      {/* the rest of the team's computers, stacked under this one */}
+      <div className="group relative -mt-6" data-open={open || undefined}>
+        <ul aria-label="Other computers on the team">
+          {fleet.map((m, idx) => (
+            <li
+              key={m.name}
+              className={cn(
+                "relative -mt-6 rounded-[20px] pt-[30px] pr-3.5 pb-2 pl-2 ring-1 ring-ink/6 ring-inset first:mt-0",
+                "shadow-[0_10px_22px_-12px_rgb(26_24_21/0.3)]",
+                "transition-[translate] duration-300 ease-out motion-reduce:transition-none",
+                deck[idx].card,
+              )}
+            >
+              <div
+                className={cn(
+                  "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
+                  deck[idx].row,
+                )}
+              >
+                <PhotoDot name={m.photo} />
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-[13px] font-medium text-ink">{m.name}</p>
+                  <p className="truncate text-[11.5px] text-ink-3">{m.detail}</p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-ink-3">
+                  <StatusDot tone="green" />
+                  <span className="hidden sm:inline">{m.kind}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {/* touch has no hover: tap (or Enter) fans the deck out and back */}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={open ? "Stack the other computers" : "Show all computers"}
+          className="absolute inset-x-0 top-6 bottom-0 z-30 cursor-pointer rounded-[20px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink"
+        />
+      </div>
+    </div>
+  );
+}
