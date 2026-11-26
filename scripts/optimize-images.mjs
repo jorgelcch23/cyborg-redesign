@@ -35,6 +35,7 @@ const photos = {
   display: "1682939634610-5187eb7f9619",
   dedicated: "file:assets/photos/dedicated.jpg",
   officeDusk: "1660496247667-3fb697c396af",
+  valley: "1685013642075-9ace79a53c26",
 };
 
 const people = {
@@ -64,7 +65,7 @@ const people = {
 const WIDTHS = [96, 480, 800, 1200, 1920];
 
 /** Photos that fill the whole screen get one more width, for wide 2x displays. */
-const FULL_BLEED = { nightDesk: 2560, officeDusk: 2560 };
+const FULL_BLEED = { nightDesk: 2560, officeDusk: 2560, valley: 2560 };
 
 async function fetchBuffer(url) {
   const res = await fetch(url);
