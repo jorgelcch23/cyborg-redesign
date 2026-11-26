@@ -375,9 +375,9 @@ export function HeroMachine() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div ref={ref} className="isolate w-full animate-fade-up [animation-delay:120ms] [animation-duration:0.8s]">
+    <div ref={ref} className="isolate w-full">
       <div className="relative z-30 aspect-[5/5.1] overflow-hidden rounded-[22px] bg-ink shadow-frame sm:aspect-[5/5]">
-        <Photo name="macMini" eager sizes="(min-width: 1024px) 520px, 100vw" position="38% 50%" className="animate-drift" />
+        <Photo name="macMini" sizes="(min-width: 1024px) 520px, 100vw" position="38% 50%" className="animate-drift" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 via-45% to-black/55" />
 
         {/* machine identity */}

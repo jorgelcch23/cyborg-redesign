@@ -62,22 +62,26 @@ const people = {
 // 96 is for the round thumbnails in list rows
 const WIDTHS = [96, 480, 800, 1200, 1920];
 
+/** Photos that fill the whole screen get one more width, for wide 2x displays. */
+const FULL_BLEED = { nightDesk: 2560 };
+
 async function fetchBuffer(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status} for ${url}`);
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function source(ref) {
+async function source(ref, w = 2400) {
   if (ref.startsWith("file:")) return readFile(path.join(root, ref.slice(5)));
-  return fetchBuffer(`https://images.unsplash.com/photo-${ref}?w=2400&q=90&fm=jpg`);
+  return fetchBuffer(`https://images.unsplash.com/photo-${ref}?w=${w}&q=90&fm=jpg`);
 }
 
 async function buildPhoto(name, ref) {
-  const input = sharp(await source(ref)).rotate();
+  const top = FULL_BLEED[name] ?? WIDTHS.at(-1);
+  const input = sharp(await source(ref, Math.max(2400, top))).rotate();
   const { width, height } = await input.metadata();
-  const widths = WIDTHS.filter((w) => w < width);
-  if (!widths.length || widths.at(-1) < Math.min(width, WIDTHS.at(-1))) widths.push(Math.min(width, WIDTHS.at(-1)));
+  const widths = [...WIDTHS, top].filter((w, i, all) => w < width && all.indexOf(w) === i);
+  if (!widths.length || widths.at(-1) < Math.min(width, top)) widths.push(Math.min(width, top));
 
   let bytes = 0;
   for (const w of widths) {

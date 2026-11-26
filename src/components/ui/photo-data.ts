@@ -14,16 +14,17 @@ export const photoData = {
     "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2013'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRrIAAABXRUJQVlA4IKYAAAAwBACdASoYAA0APtFYpkwoJSOiMAgBABoJYgAD42IQoRB7rmwznvtN1tAA%2Fu9DKMCp1rSh0xb5xadwlTQ5XfAK8yDgyxY2aI78h1Nhd6yDiPTBj1Kn1X8vqjVv6bJRB%2BULBx8gOLPbb%2BX6p9U%2B1lWBh3TiDADffpzo7HSgUOtRrw9N9NU0MLSNP7Sei0EcGvNP%2FnO6j%2FTvq8%2FoH%2FULfZszBaTbhAAA'%2F%3E%3C%2Fsvg%3E"
   },
   "nightDesk": {
-    "width": 2400,
-    "height": 1600,
+    "width": 2560,
+    "height": 1707,
     "widths": [
       96,
       480,
       800,
       1200,
-      1920
+      1920,
+      2560
     ],
-    "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2016'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRqYAAABXRUJQVlA4IJoAAABQBACdASoYABAAPtFUo0uoJKMhsAgBABoJYgCdABu1ssvh46BfTQWX%2FycAAP7w3of4oog2AztTG6vgQMpbow8FdBzFQljzWsbUPy1dbAXJ6DYY63DfwbPwnHEyQKMb7euJZspc5WDQNgIBskjRk%2F%2BntyV%2BN0TVmbcPCIGHa%2BTm8j5BAvDm%2FO7jR7KpPaWxNhi59Kw2Jt1OAAAA'%2F%3E%3C%2Fsvg%3E"
+    "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2016'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRqgAAABXRUJQVlA4IJwAAAAwBACdASoYABAAPtFUo0uoJKMhsAgBABoJYgCw7Yx2rNnU0VxBCBd1EAAA%2FvDeh%2Fiih37Ic%2FnIcATcqcHW8TrMJwebrd9IV%2B6YP6RW35R3K9HYc94Oj7Eb6ApfjMdXTWSO%2F7ZrEeGl%2BQpzoR4dKjfrXJDqk15Q7JQxsJJLuP1ThPSbeQWHD995ieppbDBub28kBEmUVGoH0Q0k0AA%3D'%2F%3E%3C%2Fsvg%3E"
   },
   "warmDesk": {
     "width": 2400,

@@ -7,12 +7,15 @@ import {
   FileCode,
   KeyRound,
   ListChecks,
+  MessageSquare,
   Minus,
   NotebookText,
   Repeat,
   ShieldAlert,
+  ShieldCheck,
   Terminal,
   UserRoundCheck,
+  Workflow,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { site } from "@/lib/site";
@@ -27,12 +30,49 @@ import { IncidentTerminal } from "@/components/mockups/incident-terminal";
 import { CliFigure, MemoryFigure, SchedulesFigure, TaskBoardFigure } from "@/components/mockups/bento-figures";
 import { ApprovalCard, AuditLog } from "@/components/mockups/control";
 import { ComputerCards, FleetPanel } from "@/components/mockups/computers";
+import { HeroMachine } from "@/components/mockups/hero-machine";
 import { AutonomyDial } from "@/components/mockups/autonomy";
 import { Orchestration } from "@/components/mockups/orchestration";
 import { AccountPool } from "@/components/mockups/accounts";
 import { SlackSync } from "@/components/mockups/slack-sync";
 import { AccessMatrix, OwnerRequest } from "@/components/mockups/access";
 import { Estimator } from "@/components/pricing/estimator";
+
+/* ------------------------------------------------------------------ */
+/* Live: one request, the whole team on it                              */
+/* ------------------------------------------------------------------ */
+
+export function LiveSection() {
+  return (
+    <Section id="live" tinted>
+      <div className="mx-auto grid w-full max-w-[1100px] items-center gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-16">
+        <div>
+          <SectionHeading
+            tag="Live"
+            tone="blue"
+            title="Ask once."
+            muted="Watch the team take it from there."
+            lead="Someone asks in a channel. An agent plans the work, hands parts to other agents on the computers with room, and comes back for a yes before anything ships."
+          />
+          <FeatureList>
+            <FeatureItem icon={<MessageSquare />} tone="blue" title="Ask where you already talk">
+              Mention an agent in a channel or a thread, the way you would ask a teammate.
+            </FeatureItem>
+            <FeatureItem icon={<Workflow />} tone="blue" title="Spread across your computers">
+              The work runs on the machines that have room, and you can watch any part of it live.
+            </FeatureItem>
+            <FeatureItem icon={<ShieldCheck />} tone="blue" title="A person says yes">
+              Merges, posts and anything risky wait for the owner to approve.
+            </FeatureItem>
+          </FeatureList>
+        </div>
+        <div data-reveal className="mx-auto w-full max-w-[500px]">
+          <HeroMachine />
+        </div>
+      </div>
+    </Section>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Computers are teammates                                              */

@@ -8,6 +8,7 @@ import {
   ComputersSection,
   ControlSection,
   FinalCta,
+  LiveSection,
   OrchestrationSection,
   PricingTeaser,
   SessionsSection,
@@ -21,6 +22,7 @@ export default function Home() {
       <Hero />
       <WorksWith />
       <ProductShot />
+      <LiveSection />
       <ComputersSection />
       <AgentsSection />
       <OrchestrationSection />

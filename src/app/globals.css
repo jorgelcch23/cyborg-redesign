@@ -83,6 +83,7 @@
   --animate-typing: typing 1.2s ease-in-out infinite;
   --animate-click: click 0.55s ease-out both;
   --animate-load: load 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  --animate-grow-y: grow-y 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes drift {
     from {
@@ -100,6 +101,11 @@
   @keyframes press {
     50% {
       transform: scale(0.9);
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
     }
   }
   @keyframes click {
@@ -378,3 +384,36 @@
   }
 }
 
+/*
+ * v1 hero: as the page scrolls, the photo slides a little slower than the
+ * page (parallax) and the headline lifts away. Scroll-driven, so it costs no
+ * JavaScript; browsers without scroll timelines just scroll normally.
+ */
+.hero-frame {
+  view-timeline: --hero block;
+}
+@keyframes hero-parallax {
+  to {
+    transform: translate3d(0, 24%, 0);
+  }
+}
+@keyframes hero-lift {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -56px, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+    .hero-lift {
+      animation: hero-lift linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 55%;
+    }
+  }
+}
