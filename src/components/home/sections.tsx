@@ -67,7 +67,7 @@ export function LiveSection() {
           </FeatureList>
         </div>
         <div data-reveal className="mx-auto w-full max-w-[500px]">
-          <HeroMachine />
+          <HeroMachine inSection />
         </div>
       </div>
     </Section>

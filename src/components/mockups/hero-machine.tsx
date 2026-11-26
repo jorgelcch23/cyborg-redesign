@@ -366,8 +366,11 @@ const deck = [
 /**
  * Hero visual: a real machine, with the team's work playing over it. The
  * computer is the backdrop; people and agents are the cards on top.
+ *
+ * `inSection` is for when it sits further down the page (LiveSection on
+ * /v4): the photo loads lazily and the section's scroll reveal brings it in.
  */
-export function HeroMachine() {
+export function HeroMachine({ inSection = false }: { inSection?: boolean }) {
   const [ref, visible] = useVisible<HTMLDivElement>();
   const reduced = useReducedMotion();
   const log = useFeed(visible && !reduced);
@@ -375,9 +378,18 @@ export function HeroMachine() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div ref={ref} className="isolate w-full">
+    <div
+      ref={ref}
+      className={cn("isolate w-full", !inSection && "animate-fade-up [animation-delay:120ms] [animation-duration:0.8s]")}
+    >
       <div className="relative z-30 aspect-[5/5.1] overflow-hidden rounded-[22px] bg-ink shadow-frame sm:aspect-[5/5]">
-        <Photo name="macMini" sizes="(min-width: 1024px) 520px, 100vw" position="38% 50%" className="animate-drift" />
+        <Photo
+          name="macMini"
+          eager={!inSection}
+          sizes="(min-width: 1024px) 520px, 100vw"
+          position="38% 50%"
+          className="animate-drift"
+        />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 via-45% to-black/55" />
 
         {/* machine identity */}
