@@ -26,6 +26,7 @@ export const photos = {
   owner: "A person working at a desk in a home office",
   display: "A tidy desk setup with a large display, shelves and plants",
   dedicated: "A Mac mini stacked on an NVIDIA DGX Spark",
+  officeDusk: "An office floor lit up at dusk behind a glass facade, every desk empty",
 } as const satisfies Record<keyof typeof photoData, string>;
 
 export type PhotoName = keyof typeof photos;

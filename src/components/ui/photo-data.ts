@@ -133,6 +133,19 @@ export const photoData = {
       1901
     ],
     "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2016'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRoYAAABXRUJQVlA4IHoAAAAwBACdASoYABAAPtFUo0uoJKMhsAgBABoJYwAAWp%2FNH1acvFjtaJASGwAA%2FvHQLc3NHwp7yxQzREkpZ5w5UsbMmSoPjFoyQZAG5goOJrOr51A8WvvBzeMXqUxtaI5tzElXplet8fjOoHa4TIik8971ThpK%2F9vGKgAAAA%3D%3D'%2F%3E%3C%2Fsvg%3E"
+  },
+  "officeDusk": {
+    "width": 2560,
+    "height": 1919,
+    "widths": [
+      96,
+      480,
+      800,
+      1200,
+      1920,
+      2560
+    ],
+    "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2018'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRuQAAABXRUJQVlA4INgAAABwBQCdASoYABIAPtFao02oJSMiKA1RABoJYwCw8AgRwB%2FTdliNkY%2FLbrsydOc5qdomjRMAAP592ifwb55fCgGEOaEpxj%2B1HhB0UosSq0oUjaCXrRfRLgH9nWbVKULxApQWVeUSa4otB96KFwet7vcN9pzE4dny3B1WymHptzDJRrg1bZYQPs5keD%2Byxoj3EJvSi22Qds5xbk0kL1lB8TtX%2FvlO2ZO1rWyIxQ%2BFS2IYoogAQeIrcTGceoE5u9x5gZigGpogMOMKMYnwcYJn3YEZB%2BklXr7cAAA%3D'%2F%3E%3C%2Fsvg%3E"
   }
 } as const;
 
