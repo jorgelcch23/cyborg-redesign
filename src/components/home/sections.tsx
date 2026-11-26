@@ -78,7 +78,8 @@ export function LiveSection() {
 /* Computers are teammates                                              */
 /* ------------------------------------------------------------------ */
 
-export function ComputersSection() {
+/** `live` (on /v4) runs the fleet panel as a live feed. */
+export function ComputersSection({ live = false }: { live?: boolean }) {
   return (
     <Section id="computers" className="overflow-hidden">
       {/* a little wider than the other sections, so four cards fit across with no sideways scroll */}
@@ -114,7 +115,7 @@ export function ComputersSection() {
           <TextLink href="/pricing#plans">Workspace machines are $99 a month</TextLink>
         </div>
         <div data-reveal>
-          <FleetPanel />
+          <FleetPanel live={live} />
         </div>
       </Container>
     </Section>
@@ -125,7 +126,8 @@ export function ComputersSection() {
 /* Agents, basic to autonomous                                          */
 /* ------------------------------------------------------------------ */
 
-export function AgentsSection() {
+/** `live` (on /v4) has a cursor turn the autonomy dial up, level by level. */
+export function AgentsSection({ live = false }: { live?: boolean }) {
   return (
     <Section id="agents" tinted>
       <Container className="grid items-center gap-12 lg:grid-cols-[0.92fr_1.2fr] lg:gap-14">
@@ -150,7 +152,7 @@ export function AgentsSection() {
           </FeatureList>
         </div>
         <div data-reveal>
-          <AutonomyDial />
+          <AutonomyDial live={live} />
         </div>
       </Container>
     </Section>

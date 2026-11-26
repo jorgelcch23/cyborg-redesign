@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, HardDrive, LoaderCircle, Lock, MemoryStick, Monitor, Server } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useReducedMotion, useVisible } from "@/lib/use-in-view";
@@ -400,16 +400,136 @@ const rows: Row[] = [
   { name: "Theo's ThinkPad", kind: "Personal", owner: "Theo", online: false, mem: [7, 32], ssd: [51, 512], agents: [], access: "Ask" },
 ];
 
+const MEM_TOTAL = rows.reduce((sum, r) => sum + r.mem[1], 0);
+
+/*
+ * Live mode (/v4): the panel plays a short loop of what a fleet does on its
+ * own. Mac-mini-1 runs low, Nova is moved to the DGX where there is room and
+ * finishes there, Theo's laptop comes online and goes again, and Nova picks
+ * up new work back on Mac-mini-1 until it runs low again. Each step patches
+ * the one before it and the last leads back into the first, so the loop has
+ * no seam. Under reduced motion it holds the first step.
+ */
+const DGX = 1;
+const M1 = 3;
+const THEO = 5;
+
+type Tone = "red" | "blue" | "green" | "gray";
+
+type Step = {
+  hold: number;
+  event: string;
+  tone: Tone;
+  /** The row the event is about, tinted while it shows. */
+  flag: number;
+  mem?: Record<number, number>;
+  agents?: Record<number, string[]>;
+  online?: Record<number, boolean>;
+  /** An agent flying from one computer's row to another's. */
+  fly?: { name: string; from: number; to: number };
+  /** `row/agent` that just arrived, or is on its way out. */
+  pop?: string;
+  out?: string;
+};
+
+const script: Step[] = [
+  { hold: 2600, event: "Mac-mini-1 is low on memory", tone: "red", flag: M1 },
+  { hold: 950, event: "Moving Nova to NVIDIA DGX", tone: "blue", flag: M1, fly: { name: "Nova", from: M1, to: DGX } },
+  {
+    hold: 2800,
+    event: "Nova moved to NVIDIA DGX, where there is room",
+    tone: "blue",
+    flag: DGX,
+    mem: { [M1]: 37, [DGX]: 61 },
+    agents: { [M1]: [], [DGX]: ["Quinn", "Lena", "Nova"] },
+  },
+  { hold: 2600, event: "Theo's ThinkPad is back online", tone: "green", flag: THEO, online: { [THEO]: true }, mem: { [THEO]: 21, [DGX]: 59 } },
+  { hold: 2400, event: "Nova finished and opened #874", tone: "green", flag: DGX, mem: { [DGX]: 84, [M1]: 38 }, out: `${DGX}/Nova` },
+  { hold: 2000, event: "Theo closed his laptop", tone: "gray", flag: THEO, online: { [THEO]: false }, mem: { [THEO]: 7 }, agents: { [DGX]: ["Quinn", "Lena"] } },
+  { hold: 2200, event: "Nova picked up a new task on Mac-mini-1", tone: "blue", flag: M1, mem: { [M1]: 24 }, agents: { [M1]: ["Nova"] }, pop: `${M1}/Nova` },
+  { hold: 2000, event: "Nova picked up a new task on Mac-mini-1", tone: "blue", flag: M1, mem: { [M1]: 15 } },
+];
+
+/** Small moves on the machines the story is not about: Mac Ultra, Mac-mini-2, Ana's MacBook. */
+const drift: [number, number, number][] = [
+  [51, 43, 18],
+  [49, 44, 18],
+  [47, 41, 16],
+  [50, 40, 17],
+  [52, 42, 19],
+  [48, 45, 17],
+  [46, 43, 18],
+  [49, 41, 16],
+];
+
+type Frame = Step & { mem: number[]; agents: string[][]; online: boolean[] };
+
+const frames: Frame[] = (() => {
+  let mem = rows.map((r) => r.mem[0]);
+  let agents = rows.map((r) => r.agents);
+  let online = rows.map((r) => r.online);
+  return script.map((step, i) => {
+    mem = mem.map((m, r) => step.mem?.[r] ?? m);
+    [0, 2, 4].forEach((r, k) => (mem[r] = drift[i]?.[k] ?? mem[r]!));
+    agents = agents.map((a, r) => step.agents?.[r] ?? a);
+    online = online.map((o, r) => step.online?.[r] ?? o);
+    return { ...step, mem, agents, online };
+  });
+})();
+
+const tint: Record<Tone, string> = {
+  red: "bg-red-soft",
+  blue: "bg-blue-soft/60",
+  green: "bg-green-soft/70",
+  gray: "bg-sand-2",
+};
+
+const dot: Record<Tone, string> = {
+  red: "bg-[#c2412f]",
+  blue: "bg-blue-data",
+  green: "bg-[#2f9a58]",
+  gray: "bg-ink-4",
+};
+
+/** Eases a number to its new value, so counts tick over instead of jumping. */
+function useTween(target: number, ms = 800) {
+  const [shown, setShown] = useState(target);
+  const at = useRef(target);
+  useEffect(() => {
+    const from = at.current;
+    if (from === target) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const x = from + (target - from) * (1 - (1 - k) ** 3);
+      at.current = x;
+      setShown(x);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
+}
+
+function Count({ value }: { value: number }) {
+  return Math.round(useTween(value));
+}
+
 function fmt(gb: number) {
   return gb >= 1000 ? `${(gb / 1000).toFixed(1)} TB` : `${gb} GB`;
 }
 
 function Meter({ value, total, online }: { value: number; total: number; online: boolean }) {
-  const pct = Math.round((value / total) * 100);
+  const v = useTween(value);
+  const pct = Math.round((v / total) * 100);
   const low = pct < 15;
   return (
     <div className="w-full max-w-[150px]">
-      <span className={cn("text-[13px] font-medium tabular", !online ? "text-ink-4" : low ? "text-red" : "text-ink")}>{fmt(value)}</span>
+      <span className={cn("text-[13px] font-medium tabular", !online ? "text-ink-4" : low ? "text-red" : "text-ink")}>
+        {fmt(Math.round(v))}
+      </span>
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-sand-3">
         <div
           className={cn("h-full rounded-full", !online ? "bg-ink-5" : low ? "bg-[#d0533f]" : "bg-blue-data")}
@@ -420,16 +540,74 @@ function Meter({ value, total, online }: { value: number; total: number; online:
   );
 }
 
-export function FleetPanel() {
+export function FleetPanel({ live = false }: { live?: boolean }) {
+  const [ref, visible] = useVisible<HTMLDivElement>();
+  const reduced = useReducedMotion();
+  const run = live && visible && !reduced;
+  const [step, setStep] = useState(0);
+  const wrap = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!run) return;
+    const id = setTimeout(() => setStep((s) => (s + 1) % frames.length), frames[step]!.hold);
+    return () => clearTimeout(id);
+  }, [run, step]);
+
+  const f = live ? frames[step]! : null;
+  const mem = f ? f.mem : rows.map((r) => r.mem[0]);
+  const online = f ? f.online : rows.map((r) => r.online);
+  const up = online.filter(Boolean).length;
+  const memFree = mem.reduce((a, b) => a + b, 0);
+
+  // Fly the moving agent's avatar from its old row to the end of its new one.
+  useLayoutEffect(() => {
+    const g = ghost.current;
+    const box = wrap.current;
+    if (!g || !box) return;
+    const fly = f?.fly;
+    const src = fly && box.querySelector<HTMLElement>(`[data-agent="${fly.from}/${fly.name}"]`);
+    const dst = fly && box.querySelector<HTMLElement>(`[data-agents="${fly.to}"] > :last-child`);
+    // the agents column is hidden on phones; nothing to fly there
+    if (!src || !dst || !src.offsetWidth || !dst.offsetWidth) {
+      g.style.visibility = "hidden";
+      return;
+    }
+    const b = box.getBoundingClientRect();
+    const s = src.getBoundingClientRect();
+    const d = dst.getBoundingClientRect();
+    g.style.transition = "none";
+    g.style.transform = `translate(${s.left - b.left}px, ${s.top - b.top}px)`;
+    g.style.visibility = "visible";
+    void g.offsetWidth;
+    g.style.transition = "";
+    // -space-x-1: the next avatar tucks 4px under the last one
+    g.style.transform = `translate(${d.right - b.left - 4}px, ${d.top - b.top}px)`;
+  }, [f]);
+
   const stats = [
-    { icon: <Monitor className="size-3.5" />, label: "Computers", big: "5", small: "of 6 online", sub: "1 offline" },
-    { icon: <MemoryStick className="size-3.5" />, label: "Memory free", big: "212", small: "GB of 516 GB", pct: 41 },
+    {
+      icon: <Monitor className="size-3.5" />,
+      label: "Computers",
+      big: <Count value={up} />,
+      small: `of ${rows.length} online`,
+      sub: up < rows.length ? `${rows.length - up} offline` : "All online",
+    },
+    {
+      icon: <MemoryStick className="size-3.5" />,
+      label: "Memory free",
+      big: <Count value={memFree} />,
+      small: `GB of ${MEM_TOTAL} GB`,
+      pct: Math.round((memFree / MEM_TOTAL) * 100),
+    },
     { icon: <HardDrive className="size-3.5" />, label: "SSD free", big: "4.5", small: "TB of 7.5 TB", pct: 60 },
     { icon: <Server className="size-3.5" />, label: "Workspace", big: "38", small: "agents", sub: "36 live · 6 people" },
   ];
 
+  const title = <p className="text-[14px] font-semibold text-ink">Computers</p>;
+
   return (
-    <div className="overflow-hidden rounded-[var(--radius-frame)] border border-line bg-sand-2/70 p-2 sm:p-3">
+    <div ref={ref} className="overflow-hidden rounded-[var(--radius-frame)] border border-line bg-sand-2/70 p-2 sm:p-3">
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl bg-white p-3 shadow-card sm:p-4">
@@ -443,7 +621,10 @@ export function FleetPanel() {
             </p>
             {s.pct ? (
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-sand-3">
-                <div className="h-full rounded-full bg-blue-data" style={{ width: `${s.pct}%` }} />
+                <div
+                  className={cn("h-full rounded-full bg-blue-data", live && "transition-[width] duration-700")}
+                  style={{ width: `${s.pct}%` }}
+                />
               </div>
             ) : (
               <p className="mt-1.5 text-[11.5px] text-ink-3">{s.sub}</p>
@@ -452,9 +633,21 @@ export function FleetPanel() {
         ))}
       </div>
 
-      <div className="mt-2 overflow-hidden rounded-xl bg-white shadow-card">
+      <div ref={wrap} className="relative mt-2 overflow-hidden rounded-xl bg-white shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <p className="text-[14px] font-semibold text-ink">Computers</p>
+          {f ? (
+            <div className="flex min-w-0 items-center gap-3">
+              {title}
+              <span className="hidden min-w-0 items-center gap-1.5 text-[12px] text-ink-3 sm:inline-flex">
+                <span className={cn("size-1.5 shrink-0 rounded-full transition-colors", dot[f.tone], run && "animate-pulse-dot")} />
+                <span key={f.event} className="animate-rise truncate">
+                  {f.event}
+                </span>
+              </span>
+            </div>
+          ) : (
+            title
+          )}
           <div className="flex rounded-full bg-sand-2 p-0.5 text-[12px]">
             {["All 6", "Workspace 4", "Personal 2"].map((t, i) => (
               <span key={t} className={cn("rounded-full px-2.5 py-1", i === 0 ? "bg-white font-medium text-ink shadow-btn" : "text-ink-3")}>
@@ -474,52 +667,89 @@ export function FleetPanel() {
             </tr>
           </thead>
           <tbody className="divide-y divide-line border-t border-line">
-            {rows.map((r) => (
-              <tr key={r.name} className={cn(!r.online && "bg-sand/60")}>
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className={cn("size-1.5 shrink-0 rounded-full", r.online ? "bg-[#2f9a58]" : "border border-ink-4")} />
-                    <div className="min-w-0 leading-tight">
-                      <p className={cn("truncate text-[13px] font-medium", r.online ? "text-ink" : "text-ink-3")}>{r.name}</p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-3">
-                        {r.owner ? <HumanAvatar name={r.owner} size="xs" /> : <Server className="size-3" />}
-                        {r.kind}
-                        {!r.online ? " · offline since Tue" : ""}
-                      </p>
+            {rows.map((r, i) => {
+              const on = online[i]!;
+              const agents = f ? f.agents[i]! : r.agents;
+              return (
+                <tr
+                  key={r.name}
+                  className={cn(live && "transition-colors duration-700", f?.flag === i ? tint[f.tone] : !on && "bg-sand/60")}
+                >
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        key={live ? String(on) : undefined}
+                        className={cn("size-1.5 shrink-0 rounded-full", on ? "bg-[#2f9a58]" : "border border-ink-4", live && "animate-pop")}
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <p className={cn("truncate text-[13px] font-medium", on ? "text-ink" : "text-ink-3")}>{r.name}</p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-3">
+                          {r.owner ? <HumanAvatar name={r.owner} size="xs" /> : <Server className="size-3" />}
+                          {r.kind}
+                          {!on ? " · offline since Tue" : ""}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td className="px-2 py-2.5">
-                  <Meter value={r.mem[0]} total={r.mem[1]} online={r.online} />
-                </td>
-                <td className="hidden px-2 py-2.5 md:table-cell">
-                  <Meter value={r.ssd[0]} total={r.ssd[1]} online={r.online} />
-                </td>
-                <td className="hidden px-2 py-2.5 sm:table-cell">
-                  {r.agents.length ? (
-                    <span className="flex -space-x-1">
-                      {r.agents.map((a) => (
-                        <AgentAvatar key={a} name={a} size="sm" className="ring-2 ring-white" />
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="text-[12px] text-ink-4">—</span>
-                  )}
-                </td>
-                <td className="hidden px-4 py-2.5 text-right lg:table-cell">
-                  <span
-                    className={cn(
-                      "inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-medium",
-                      r.access === "Ask" ? "border border-line bg-white text-ink-2" : "bg-green-soft text-green",
+                  </td>
+                  <td className="px-2 py-2.5">
+                    <Meter value={mem[i]!} total={r.mem[1]} online={on} />
+                  </td>
+                  <td className="hidden px-2 py-2.5 md:table-cell">
+                    <Meter value={r.ssd[0]} total={r.ssd[1]} online={on} />
+                  </td>
+                  <td className="hidden px-2 py-2.5 sm:table-cell">
+                    {agents.length ? (
+                      <span data-agents={i} className="flex -space-x-1">
+                        {agents.map((a) =>
+                          live ? (
+                            <span
+                              key={a}
+                              data-agent={`${i}/${a}`}
+                              className={cn(
+                                "flex",
+                                f?.fly?.from === i && f.fly.name === a && "opacity-0",
+                                f?.pop === `${i}/${a}` && "animate-pop",
+                                f?.out === `${i}/${a}` && "animate-pop-out",
+                              )}
+                            >
+                              <AgentAvatar name={a} size="sm" className="ring-2 ring-white" />
+                            </span>
+                          ) : (
+                            <AgentAvatar key={a} name={a} size="sm" className="ring-2 ring-white" />
+                          ),
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-[12px] text-ink-4">—</span>
                     )}
-                  >
-                    {r.access === "Ask" ? "Request access" : r.access}
-                  </span>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="hidden px-4 py-2.5 text-right lg:table-cell">
+                    <span
+                      className={cn(
+                        "inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-medium",
+                        r.access === "Ask" ? "border border-line bg-white text-ink-2" : "bg-green-soft text-green",
+                      )}
+                    >
+                      {r.access === "Ask" ? "Request access" : r.access}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
+
+        {live ? (
+          <span
+            ref={ghost}
+            aria-hidden
+            className="pointer-events-none invisible absolute top-0 left-0 z-10 transition-transform duration-[850ms] ease-[cubic-bezier(0.5,0,0.2,1)]"
+          >
+            <span key={step} className={cn("flex rounded-[5px] shadow-[0_8px_18px_-6px_rgb(0_0_0/0.35)]", f?.fly && "animate-hop")}>
+              <AgentAvatar name={f?.fly?.name ?? "Nova"} size="sm" className="ring-2 ring-white" />
+            </span>
+          </span>
+        ) : null}
       </div>
     </div>
   );

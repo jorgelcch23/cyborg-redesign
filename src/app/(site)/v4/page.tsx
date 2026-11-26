@@ -30,8 +30,8 @@ export default function HomeV4() {
       <WorksWith />
       <ProductShot />
       <LiveSection />
-      <ComputersSection />
-      <AgentsSection />
+      <ComputersSection live />
+      <AgentsSection live />
       <OrchestrationSection />
       <AccountsSection />
       <SessionsSection />
