@@ -1,7 +1,24 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Cpu, Eye, Monitor, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  Cpu,
+  Eye,
+  FileText,
+  GitMerge,
+  GitPullRequest,
+  ListTree,
+  Monitor,
+  Moon,
+  PenLine,
+  Search,
+  Send,
+  SlidersHorizontal,
+  SquareTerminal,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useInView, useReducedMotion } from "@/lib/use-in-view";
 import { AgentAvatar, AgentBadge, HumanAvatar, StatusDot } from "@/components/ui/people";
@@ -11,6 +28,9 @@ import { BrandIcon } from "@/components/ui/brand";
 type Example =
   | { kind: "exchange"; who: string; ask: string; reply: string }
   | { kind: "note"; time: string; text: string; yes?: string };
+
+/** `work` (v7): what the agent gets done at that level, step by step, instead of what it says. */
+type Step = { icon: ReactNode; text: string; state: "done" | "run" | "wait" | "idle"; ask?: string };
 
 type Level = {
   key: string;
@@ -23,6 +43,7 @@ type Level = {
   speaks: string;
   can: [string, boolean][];
   example: Example;
+  work: Step[];
 };
 
 const levels: Level[] = [
@@ -48,6 +69,11 @@ const levels: Level[] = [
       ask: "@Iris what's our refund window?",
       reply: "30 days from purchase. Source: billing-policy.md, line 12.",
     },
+    work: [
+      { icon: <Search />, text: "Searched billing-policy.md and 40 help articles", state: "done" },
+      { icon: <FileText />, text: "Gave Maya the refund window: 30 days, with the source", state: "done" },
+      { icon: <Moon />, text: "Can't edit or run anything. Waits for the next question.", state: "idle" },
+    ],
   },
   {
     key: "assistant",
@@ -66,6 +92,11 @@ const levels: Level[] = [
       ["Merge or deploy alone", false],
     ],
     example: { kind: "note", time: "2:31 PM", text: "Launch post draft 3 is ready. Want me to post it to #launch?", yes: "Yes, post it" },
+    work: [
+      { icon: <FileText />, text: "Pulled the launch notes from Notion", state: "done" },
+      { icon: <PenLine />, text: "Wrote the launch post, draft 3 · 1,240 words", state: "done" },
+      { icon: <Send />, text: "Wants to post it to the blog", state: "wait", ask: "Approve" },
+    ],
   },
   {
     key: "active",
@@ -89,6 +120,11 @@ const levels: Level[] = [
       text: "The login test failed on main twice today. Want me to find out why?",
       yes: "Yes, look into it",
     },
+    work: [
+      { icon: <TriangleAlert />, text: "Spotted the login test failing on main, twice today", state: "done" },
+      { icon: <SquareTerminal />, text: "Reproduced it on Mac Ultra: an expired test token", state: "done" },
+      { icon: <GitPullRequest />, text: "Opened #831 with the fix", state: "wait", ask: "Review" },
+    ],
   },
   {
     key: "autonomous",
@@ -111,8 +147,49 @@ const levels: Level[] = [
       time: "10:42 AM",
       text: "Split CYBORG-512 into four parts. Apex, Nova, Rhys and Quinn are on it across three computers. I'll merge and report back here.",
     },
+    work: [
+      { icon: <ListTree />, text: "Split CYBORG-512 into four tasks", state: "done" },
+      { icon: <Monitor />, text: "Started Apex, Nova, Rhys and Quinn on three computers", state: "done" },
+      { icon: <GitMerge />, text: "Merging their work · 3 of 4 back", state: "run" },
+    ],
   },
 ];
+
+/** The steps rise in one after another when the level changes, so it reads as work happening. */
+function Doing({ steps, live }: { steps: Step[]; live: boolean }) {
+  return (
+    <ol className="space-y-2">
+      {steps.map((s, i) => (
+        <li
+          key={s.text}
+          className={cn("flex min-h-7 items-center gap-2.5 text-[13px]", live && "animate-rise")}
+          style={live ? { animationDelay: `${150 + i * 280}ms` } : undefined}
+        >
+          <span
+            className={cn(
+              "grid size-6 shrink-0 place-items-center rounded-md [&_svg]:size-3.5",
+              s.state === "done" && "bg-green-soft text-green",
+              s.state === "run" && "bg-blue-soft text-blue",
+              s.state === "wait" && "bg-amber-soft text-amber",
+              s.state === "idle" && "bg-sand-2 text-ink-4",
+            )}
+          >
+            {s.icon}
+          </span>
+          <span className={cn("min-w-0 flex-1 leading-snug", s.state === "idle" ? "text-ink-4" : "text-ink-2")}>{s.text}</span>
+          {s.state === "wait" && s.ask ? (
+            <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-ink px-3 text-xs font-medium text-white">{s.ask}</span>
+          ) : null}
+          {s.state === "run" ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-blue">
+              <span className="size-1.5 animate-pulse rounded-full bg-blue" /> Working
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function Typing() {
   return (
@@ -220,7 +297,7 @@ const up = (m: Move): Move => ({ from: m.to, to: (m.to + 1) % levels.length, n: 
  * piece by piece. Only the rows that change animate, so it is easy to see
  * what the new level unlocks. Clicking a level stops the loop.
  */
-export function AutonomyDial({ live = false }: { live?: boolean }) {
+export function AutonomyDial({ live = false, work = false }: { live?: boolean; work?: boolean }) {
   const [ref, inView] = useInView<HTMLDivElement>();
   const reduced = useReducedMotion();
   const [move, setMove] = useState({ from: 0, to: 0, n: 0 });
@@ -418,9 +495,13 @@ export function AutonomyDial({ live = false }: { live?: boolean }) {
 
         <div className="rounded-xl bg-white p-4 shadow-card md:col-span-2">
           <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-medium tracking-[0.06em] text-ink-3 uppercase">
-            <StatusDot tone="green" pulse={live} /> In #launch
+            <StatusDot tone="green" pulse={live} /> {work ? `Right now · on ${l.machine}` : "In #launch"}
           </p>
-          {live ? (
+          {work ? (
+            <div key={live ? l.key : undefined} className={live ? "min-h-[104px]" : undefined}>
+              <Doing steps={l.work} live={live && move.n > 0 && !reduced} />
+            </div>
+          ) : live ? (
             <div className="min-h-[92px]">
               <Message key={l.key} agent={l.agent} example={l.example} live fresh={move.n > 0 && !reduced} />
             </div>

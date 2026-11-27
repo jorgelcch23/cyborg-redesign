@@ -127,7 +127,7 @@ export function ComputersSection({ live = false }: { live?: boolean }) {
 /* ------------------------------------------------------------------ */
 
 /** `live` (on /v4) has a cursor turn the autonomy dial up, level by level. */
-export function AgentsSection({ live = false }: { live?: boolean }) {
+export function AgentsSection({ live = false, work = false }: { live?: boolean; work?: boolean }) {
   return (
     <Section id="agents" tinted>
       <Container className="grid items-center gap-12 lg:grid-cols-[0.92fr_1.2fr] lg:gap-14">
@@ -152,7 +152,7 @@ export function AgentsSection({ live = false }: { live?: boolean }) {
           </FeatureList>
         </div>
         <div data-reveal>
-          <AutonomyDial live={live} />
+          <AutonomyDial live={live} work={work} />
         </div>
       </Container>
     </Section>
@@ -240,7 +240,7 @@ export function AccountsSection() {
 /* ------------------------------------------------------------------ */
 
 /** `logos` (v7): the CRM in the agent's browser shows each account's mark. */
-export function SessionsSection({ logos = false }: { logos?: boolean }) {
+export function SessionsSection({ logos = false, split = false }: { logos?: boolean; split?: boolean }) {
   return (
     <Section id="sessions">
       <Container>
@@ -248,12 +248,16 @@ export function SessionsSection({ logos = false }: { logos?: boolean }) {
           align="center"
           tag="Sessions"
           tone="blue"
-          title="Channels, terminals, browsers."
+          title={split ? "Terminals and browsers." : "Channels, terminals, browsers."}
           muted="Watch the work as it happens."
-          lead="Every session sits next to the thread that started it: the real terminal it runs, and a browser of its own when it needs one. Watch it, type into it, or take over."
+          lead={
+            split
+              ? "Every agent session is a real terminal on one of your computers, with a browser of its own when it needs one. Watch it, type into it, or take over."
+              : "Every session sits next to the thread that started it: the real terminal it runs, and a browser of its own when it needs one. Watch it, type into it, or take over."
+          }
         />
         <div data-reveal className="mt-12">
-          <IncidentTerminal logos={logos} />
+          <IncidentTerminal logos={logos} split={split} />
         </div>
         <NoteGrid
           items={[

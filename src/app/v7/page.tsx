@@ -28,10 +28,10 @@ export default function HomeV7() {
       <WorksWith />
       <ProductShotV7 />
       <ComputersSectionV7 />
-      <AgentsSection live />
+      <AgentsSection live work />
       <OrchestrationSectionV7 />
       <AccountsSectionV7 />
-      <SessionsSection logos />
+      <SessionsSection logos split />
       <SlackSection compact />
       <ControlSection />
       <WorkspaceBentoV7 />

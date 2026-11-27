@@ -53,8 +53,44 @@ const thread: { who: Person; time: string; text: React.ReactNode; via?: "Slack" 
   { who: seb, time: "1:19 PM", text: "reviewing now. Can you watch it for an hour after it lands?" },
 ];
 
-export function IncidentTerminal({ logos = false }: { logos?: boolean }) {
+/** One live session, labelled with what it is and where it runs. */
+function SessionPane({ icon, label, where, children }: { icon: React.ReactNode; label: string; where: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col rounded-[var(--radius-frame)] border border-line bg-sand p-3 sm:p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-ink [&_svg]:size-3.5">
+          {icon}
+          {label}
+          <span className="truncate font-normal text-ink-3">· {where}</span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-green">
+          <StatusDot tone="green" pulse /> live
+        </span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * `split` (v7): no thread, just the work. The terminal and the browser sit
+ * side by side as two live sessions, so the section shows what agents do on
+ * a computer rather than another conversation.
+ */
+export function IncidentTerminal({ logos = false, split = false }: { logos?: boolean; split?: boolean }) {
   const [tab, setTab] = useState<"Terminal" | "Browser">("Terminal");
+
+  if (split)
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        <SessionPane icon={<SquareTerminal />} label="Terminal" where="fixing the gateway on build-server">
+          <Terminal />
+        </SessionPane>
+        <SessionPane icon={<Globe />} label="Browser" where="updating renewals in the CRM">
+          <AgentBrowser logos={logos} />
+        </SessionPane>
+      </div>
+    );
 
   return (
     <div className="grid overflow-hidden rounded-[var(--radius-frame)] border border-line bg-white md:grid-cols-[1fr_1.12fr]">

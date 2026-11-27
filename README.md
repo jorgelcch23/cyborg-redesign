@@ -4,11 +4,22 @@ The cyborg7.com marketing site, rebuilt in Next.js. The base UI language comes f
 
 The story the landing tells: **humans, agents and computers are one team.** Computers are teammates with owners, agents range from basic to autonomous, big tasks fan out across machines and merge back, AI accounts are pooled with failover, sessions are watchable, Slack stays, and everything runs with permission.
 
-## Run
+**Live:** https://cyborg-redesign.vercel.app/v7 (the latest version)
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 20 or newer and git.
 
 ```bash
+git clone https://github.com/jorgelcch23/cyborg-redesign.git
+cd cyborg-redesign
 npm install
-npm run dev -- -p 3417   # http://localhost:3417
+npm run dev
+```
+
+Then open **http://localhost:3000/v7**. The latest landing is `/v7`; `/v2` to `/v6` are earlier rounds kept for comparison.
+
+```bash
 npm run build            # every route prerenders as static
 ```
 
@@ -19,6 +30,7 @@ npm run build            # every route prerenders as static
 | `/`        | Hero (Mac mini photo + connected computers), agents it runs, product shot, Computers, Agents (autonomy dial), Orchestration, Accounts, Sessions, Slack + integrations, Permissions, Workspace bento, pricing, comparison, CTA |
 | `/product` | 10 chapters (01 Computers → 10 Get started), reusing the same mockups |
 | `/pricing` | Plans, bill estimator, what you pay for, enterprise, FAQ |
+| `/v7`      | The latest round: app-matched mockups, the computers strip under the hero, six agents at work in the product shot, terminal and browser sessions side by side |
 
 Docs, Blog, Changelog, Early access, Contact, Privacy and Terms link to the live cyborg7.com URLs (`src/lib/site.ts`).
 

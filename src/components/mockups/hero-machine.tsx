@@ -32,7 +32,7 @@ type Beat = { ms: number } & (
 const beats: Beat[] = [
   {
     kind: "ask",
-    ms: 1500,
+    ms: 1100,
     who: "Ana",
     channel: "#eng",
     to: "Apex",
@@ -40,28 +40,28 @@ const beats: Beat[] = [
   },
   {
     kind: "plan",
-    ms: 2200,
+    ms: 1600,
     agent: "Apex",
     text: "On it. Splitting it three ways.",
     workers: [
-      { agent: "Nova", task: "Read the logs", machine: "Mac-mini-1", pct: 92 },
+      { agent: "Nova", task: "Read the logs", machine: "Mac mini", pct: 92 },
       { agent: "Rhys", task: "Reproduce it", machine: "Mac Ultra", pct: 74 },
-      { agent: "Quinn", task: "Profile queries", machine: "NVIDIA DGX", pct: 58 },
+      { agent: "Quinn", task: "Profile queries", machine: "DGX Spark", pct: 58 },
     ],
   },
   {
     kind: "live",
-    ms: 1900,
+    ms: 1400,
     agent: "Rhys",
     text: "Running the checkout tests",
     meta: (n) => `pnpm test · ${n} passed · 3.2s`,
     count: 214,
   },
-  { kind: "approve", ms: 2000, agent: "Apex", text: "Fix is ready. Merge it?", pr: "#812 index on orders.user_id", by: "Ana" },
-  { kind: "done", ms: 1700, text: "#812 merged · checkout back to 180 ms", meta: "3 agents · 3 computers · 18 min", agents: ["Nova", "Rhys", "Quinn"] },
+  { kind: "approve", ms: 1500, agent: "Apex", text: "Fix is ready. Merge it?", pr: "#812 index on orders.user_id", by: "Ana" },
+  { kind: "done", ms: 1200, text: "#812 merged · checkout back to 180 ms", meta: "3 agents · 3 computers · 18 min", agents: ["Nova", "Rhys", "Quinn"] },
   {
     kind: "ask",
-    ms: 1500,
+    ms: 1100,
     who: "Theo",
     channel: "#launch",
     to: "Juno",
@@ -69,25 +69,25 @@ const beats: Beat[] = [
   },
   {
     kind: "plan",
-    ms: 2200,
+    ms: 1600,
     agent: "Juno",
     text: "Gathering what I need first.",
     workers: [
-      { agent: "Iris", task: "Pull the notes", machine: "Ana's MacBook", pct: 88 },
-      { agent: "Echo", task: "Read the changelog", machine: "Mac-mini-1", pct: 70 },
-      { agent: "Juno", task: "Write the draft", machine: "Mac-mini-2", pct: 46 },
+      { agent: "Iris", task: "Pull the notes", machine: "Ana's MacBook Pro", pct: 88 },
+      { agent: "Echo", task: "Read the changelog", machine: "Mac Ultra", pct: 70 },
+      { agent: "Juno", task: "Write the draft", machine: "Mac mini", pct: 46 },
     ],
   },
   {
     kind: "live",
-    ms: 1900,
+    ms: 1400,
     agent: "Juno",
     text: "Drafting the launch post",
     meta: (n) => `draft 3 · ${n.toLocaleString("en-US")} words`,
     count: 1240,
   },
-  { kind: "approve", ms: 2000, agent: "Juno", text: "Draft 3 is ready. Post it?", pr: "to #launch, as Juno", by: "Theo" },
-  { kind: "done", ms: 1700, text: "Posted in #launch · 12 reactions", meta: "3 agents · 3 computers · 26 min", agents: ["Iris", "Echo", "Juno"] },
+  { kind: "approve", ms: 1500, agent: "Juno", text: "Draft 3 is ready. Post it?", pr: "to #launch, as Juno", by: "Theo" },
+  { kind: "done", ms: 1200, text: "Posted in #launch · 12 reactions", meta: "3 agents · 3 computers · 26 min", agents: ["Iris", "Echo", "Juno"] },
 ];
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
@@ -153,10 +153,10 @@ function useRiseIn(log: Entry[]) {
             { transform: "translateY(56px) scale(0.94)", opacity: 0 },
             { transform: "none", opacity: 1 },
           ],
-          { duration: 560, easing: EASE },
+          { duration: 480, easing: EASE },
         );
       } else if (prev !== top) {
-        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: "none" }], { duration: 560, easing: EASE });
+        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: "none" }], { duration: 480, easing: EASE });
       }
     });
     tops.current = next;
@@ -227,7 +227,7 @@ function BeatCard({ beat, still }: { beat: Beat; still: boolean }) {
               <li
                 key={w.agent + w.task}
                 className="flex animate-fade-up items-center gap-2 text-[11.5px]"
-                style={{ animationDelay: still ? undefined : `${150 + i * 150}ms` }}
+                style={{ animationDelay: still ? undefined : `${100 + i * 120}ms` }}
               >
                 <AgentAvatar name={w.agent} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-ink-2">
@@ -240,7 +240,7 @@ function BeatCard({ beat, still }: { beat: Beat; still: boolean }) {
                 <span className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-sand-3 sm:w-12">
                   <span
                     className="block h-full origin-left animate-bar rounded-full bg-blue-data"
-                    style={{ width: `${w.pct}%`, animationDelay: still ? undefined : `${300 + i * 150}ms` }}
+                    style={{ width: `${w.pct}%`, animationDelay: still ? undefined : `${200 + i * 120}ms` }}
                   />
                 </span>
               </li>
@@ -283,7 +283,7 @@ function LiveCard({ beat, still }: { beat: Extract<Beat, { kind: "live" }>; stil
     const start = performance.now();
     let raf = 0;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / 1100);
+      const p = Math.min(1, (t - start) / 900);
       setN(Math.round(beat.count * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -311,7 +311,7 @@ function ApproveCard({ beat, still }: { beat: Extract<Beat, { kind: "approve" }>
   const [ok, setOk] = useState(still);
   useEffect(() => {
     if (still) return;
-    const t = setTimeout(() => setOk(true), 1000);
+    const t = setTimeout(() => setOk(true), 800);
     return () => clearTimeout(t);
   }, [still]);
 
@@ -329,7 +329,7 @@ function ApproveCard({ beat, still }: { beat: Extract<Beat, { kind: "approve" }>
           className={cn(
             "col-start-1 row-start-1 inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-all duration-300",
             ok ? "scale-90 opacity-0" : "opacity-100",
-            !ok && !still && "animate-[press_0.25s_0.75s_ease-in-out]",
+            !ok && !still && "animate-[press_0.25s_0.55s_ease-in-out]",
           )}
         >
           Approve
@@ -370,17 +370,16 @@ const fleet: { photo: PhotoName; name: string; detail: string; kind: string }[] 
  */
 /*
  * v7 swaps the deck for a strip: the team's computers in one row under the
- * photo, always visible. Mac-mini-2 (the photo) is ringed in ink. While a job
+ * photo, always visible. The Mac mini (the photo) is ringed in ink. While a job
  * is split across agents, each machine that picked up a part rings blue and
  * shows that agent's face, so the strip follows the cards above it.
  */
-/* `short` is the label on phones, where five full names do not fit */
-const stripMachines: { photo: PhotoName; name: string; short: string; position?: string; zoom?: string }[] = [
-  { photo: "deskMacs", name: "Mac-mini-2", short: "Mini-2", zoom: "scale-[2.2] origin-[34%_46%]" },
-  { photo: "dedicated", name: "Mac-mini-1", short: "Mini-1", zoom: "scale-[1.7] origin-[50%_30%]" },
+/* `short` is the label on phones, where the full names do not fit; `here` marks the machine in the photo */
+const stripMachines: { photo: PhotoName; name: string; short: string; here?: boolean; position?: string; zoom?: string }[] = [
   { photo: "studio", name: "Mac Ultra", short: "Ultra" },
-  { photo: "rack", name: "NVIDIA DGX", short: "DGX" },
-  { photo: "macbook", name: "Ana's MacBook", short: "MacBook" },
+  { photo: "macMini", name: "Mac mini", short: "Mini", here: true, position: "38% 50%" },
+  { photo: "rack", name: "DGX Spark", short: "Spark" },
+  { photo: "macbook", name: "Ana's MacBook Pro", short: "MacBook" },
 ];
 
 /** Who is working on which machine while the current beat is part of a split job. */
@@ -399,11 +398,11 @@ function MachineStrip({ beat }: { beat: number }) {
   return (
     <a
       href="#computers"
-      aria-label="Five computers on the team, all online. See them all"
+      aria-label="Four computers on the team, all online. See them all"
       className="relative z-20 mx-2.5 -mt-6 block rounded-[20px] bg-white px-1.5 pt-[34px] pb-3 shadow-[0_10px_22px_-12px_rgb(26_24_21/0.3)] ring-1 ring-ink/6 outline-offset-2 transition-shadow ring-inset hover:shadow-[0_14px_28px_-12px_rgb(26_24_21/0.38)] focus-visible:outline-2 focus-visible:outline-ink sm:mx-3 sm:px-2.5"
     >
-      <ul aria-hidden className="grid grid-cols-5 gap-1">
-        {stripMachines.map((m, i) => {
+      <ul aria-hidden className="grid grid-cols-4 gap-1">
+        {stripMachines.map((m) => {
           const agent = working.get(m.name);
           return (
             <li key={m.name} className="flex min-w-0 flex-col items-center">
@@ -411,7 +410,7 @@ function MachineStrip({ beat }: { beat: number }) {
                 <span
                   className={cn(
                     "block rounded-full p-[2px] ring-2 transition-shadow duration-500",
-                    agent ? "ring-blue-data" : i === 0 ? "ring-ink" : "ring-transparent",
+                    agent ? "ring-blue-data" : m.here ? "ring-ink" : "ring-transparent",
                   )}
                 >
                   <span className="relative block size-9 overflow-hidden rounded-full bg-sand-3 sm:size-10">
@@ -443,7 +442,7 @@ function MachineStrip({ beat }: { beat: number }) {
                     {agent}
                     <span className="hidden sm:inline"> working</span>
                   </>
-                ) : i === 0 ? (
+                ) : m.here ? (
                   "This one"
                 ) : (
                   "Online"
@@ -626,7 +625,7 @@ export function HeroMachine({
             <span className="grid size-6 place-items-center rounded-full bg-white text-ink">
               <LogoMark className="h-3" />
             </span>
-            <span className="text-[13px] font-medium">Mac-mini-2</span>
+            <span className="text-[13px] font-medium">Mac mini</span>
             <span className="hidden text-xs text-white/70 sm:inline">Workspace machine</span>
           </div>
           <span className="absolute top-3.5 right-3.5 z-10 inline-flex h-7 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-ink backdrop-blur">
