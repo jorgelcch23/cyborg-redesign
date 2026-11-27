@@ -7,10 +7,14 @@ import {
   FinalCta,
   SessionsSection,
   SlackSection,
-  WorkspaceBento,
 } from "@/components/home/sections";
 import { ProductShotV7 } from "@/components/v7/product-shot";
-import { AccountsSectionV7, ComputersSectionV7, OrchestrationSectionV7 } from "@/components/v7/sections";
+import {
+  AccountsSectionV7,
+  ComputersSectionV7,
+  OrchestrationSectionV7,
+  WorkspaceBentoV7,
+} from "@/components/v7/sections";
 
 /**
  * v7: the v5 page with the v1 hero back on top (no fade on its feed), the
@@ -30,7 +34,7 @@ export default function HomeV7() {
       <SessionsSection logos />
       <SlackSection compact />
       <ControlSection />
-      <WorkspaceBento />
+      <WorkspaceBentoV7 />
       <CompareSection />
       <FinalCta />
     </>

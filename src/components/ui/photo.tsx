@@ -28,6 +28,7 @@ export const photos = {
   dedicated: "A Mac mini stacked on an NVIDIA DGX Spark",
   officeDusk: "An office floor lit up at dusk behind a glass facade, every desk empty",
   valley: "A watercolor of a river winding through a valley between pastel mountains",
+  deskMacs: "A Mac mini and a Mac Studio side by side on a dark desk under two displays",
 } as const satisfies Record<keyof typeof photoData, string>;
 
 export type PhotoName = keyof typeof photos;

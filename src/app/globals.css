@@ -79,6 +79,7 @@
   --animate-bob: bob 6s ease-in-out infinite;
   --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-drift: drift 26s ease-in-out infinite alternate;
+  --animate-push: push 26s ease-in-out infinite alternate;
   --animate-bar: bar 2.4s cubic-bezier(0.25, 0.7, 0.2, 1) both;
   --animate-typing: typing 1.2s ease-in-out infinite;
   --animate-click: click 0.55s ease-out both;
@@ -151,6 +152,15 @@
     }
     to {
       transform: scale(1.07) translate3d(-1%, -1.5%, 0);
+    }
+  }
+  /* drift without the pan: a slow push in toward the transform origin, which stays put */
+  @keyframes push {
+    from {
+      transform: none;
+    }
+    to {
+      transform: scale(1.07);
     }
   }
   @keyframes bar {

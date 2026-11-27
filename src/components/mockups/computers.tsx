@@ -132,30 +132,25 @@ function SlideFigure({ s, t, sizes }: { s: Slide; t: number; sizes: string }) {
   );
 }
 
-/* the five cards as a row that walks with the page (v7) --------------- */
-
-/** Copies of the five cards in the track: enough to cover a wide screen with one set to spare. */
-const COPIES = 3;
-/** Resting speed, px per second, and how far the row moves per px the page scrolls. */
-const WALK = 28;
-const PUSH = 0.9;
+/* the five cards as a row (v7) ---------------------------------------- */
 
 /**
- * v7: the five cards as an endless row with no arrows and nothing to swipe.
- * It walks slowly on its own; scrolling the page pushes it along, and
- * scrolling back up turns it around, and it keeps walking that way. Hover
- * slows it to a stop, so a card can be read. One rAF loop writes the
- * transform straight to the track (no re-renders) and runs only while the
- * row is on screen. Reduced motion gets a plain row you can scroll.
+ * v7: the five cards as one row.
  *
- * On a computer (lg+) the row is one set, tucked in at the left in line
- * with the heading and running off the right. When the section reaches the
- * screen it pins, heading and all, and the page holds still: scrolling only
- * slides the cards, the way you scroll, until the last card lines up with
- * the right edge of the column. Then the page carries on down. Scrolling up
+ * On phones and tablets it is a plain row you swipe by hand, snapping card
+ * by card, with the next card peeking in at the right edge. Nothing moves
+ * on its own.
+ *
+ * On a computer (lg+) the row is tucked in at the left in line with the
+ * heading and runs off the right. When the section reaches the screen it
+ * pins, heading and all, and the page holds still: scrolling only slides
+ * the cards, the way you scroll, until the last card lines up with the
+ * right edge of the column. Then the page carries on down. Scrolling up
  * plays it backwards. The wrapper is made as tall as the pinned block plus
- * the distance the row travels (times TRAVEL), so the sticky block inside it
- * gets exactly that much scroll.
+ * the distance the row travels (times TRAVEL), so the sticky block inside
+ * it gets exactly that much scroll. One rAF loop writes the transform
+ * straight to the track (no re-renders) and runs only while the row is on
+ * screen. Reduced motion gets the swipeable row at every size.
  */
 const TRAVEL = 1.25;
 
@@ -167,7 +162,6 @@ export function ComputerMarquee({ header }: { header?: ReactNode }) {
   const pin = useRef<HTMLDivElement>(null);
   const stick = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLUListElement>(null);
-  const hover = useRef(false);
 
   // lg+: line the row up with the 1200px column, size the wrapper, and center the pinned block
   useLayoutEffect(() => {
@@ -179,11 +173,16 @@ export function ComputerMarquee({ header }: { header?: ReactNode }) {
     const size = () => {
       const on = wide.matches && !reduced;
       if (!on) {
+        // back to the swipeable row: no pin, no slide
         el.style.paddingInline = "";
+        el.style.transform = "";
+        el.dataset.x = "0";
         wrap.style.height = "";
         block.style.top = "";
         return;
       }
+      // a row swiped on a narrow window would otherwise stay scrolled under the pinned one
+      el.parentElement!.scrollLeft = 0;
       const w = el.parentElement!.clientWidth;
       el.style.paddingInline = `${Math.max(24, (w - 1200) / 2 + 24)}px`;
       const room = Math.max(0, el.offsetWidth - w);
@@ -206,47 +205,44 @@ export function ComputerMarquee({ header }: { header?: ReactNode }) {
     };
   }, [reduced]);
 
+  // lg+: while the block is pinned, the scroll slides the row; below lg the loop does not run
   useEffect(() => {
     const el = track.current;
     const wrap = pin.current;
     const block = stick.current;
     if (!el || !wrap || !block || !visible || reduced) return;
-    let raf = 0;
-    let last = performance.now();
-    let y = window.scrollY;
-    let x = Number(el.dataset.x ?? 0);
-    let dir = Number(el.dataset.dir ?? -1);
-    let speed = 1;
     const wide = window.matchMedia("(min-width: 1024px)");
+    let raf = 0;
+    let last = 0;
+    let x = 0;
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const dy = window.scrollY - y;
-      y = window.scrollY;
-      if (wide.matches) {
-        const room = Math.max(0, el.offsetWidth - el.parentElement!.clientWidth);
-        // how far the sticky block has been carried down its wrapper is how far the page has scrolled while pinned
-        const held = block.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
-        const to = room ? -Math.min(1, Math.max(0, held / (room * TRAVEL))) * room : 0;
-        x += (to - x) * Math.min(1, dt * 14);
-        el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
-        el.dataset.x = String(x);
-        raf = requestAnimationFrame(frame);
-        return;
-      }
-      if (dy !== 0) dir = dy > 0 ? -1 : 1;
-      speed += ((hover.current ? 0 : 1) - speed) * Math.min(1, dt * 4);
-      // one set of cards (card 0 to its copy): the track repeats, so wrapping by it is seamless
-      const set = (el.children[rowSlides.length] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft;
-      x += dir * WALK * speed * dt - dy * PUSH;
-      x = ((x % set) - set) % set;
+      const room = Math.max(0, el.offsetWidth - el.parentElement!.clientWidth);
+      // how far the sticky block has been carried down its wrapper is how far the page has scrolled while pinned
+      const held = block.getBoundingClientRect().top - wrap.getBoundingClientRect().top;
+      const to = room ? -Math.min(1, Math.max(0, held / (room * TRAVEL))) * room : 0;
+      x += (to - x) * Math.min(1, dt * 14);
       el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
       el.dataset.x = String(x);
-      el.dataset.dir = String(dir);
       raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const sync = () => {
+      if (wide.matches && !raf) {
+        x = Number(el.dataset.x ?? 0);
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      } else if (!wide.matches && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    sync();
+    wide.addEventListener("change", sync);
+    return () => {
+      cancelAnimationFrame(raf);
+      wide.removeEventListener("change", sync);
+    };
   }, [visible, reduced]);
 
   return (
@@ -256,26 +252,18 @@ export function ComputerMarquee({ header }: { header?: ReactNode }) {
         <div
           ref={ref}
           data-reveal
-          className={cn("w-full", header && "mt-10 sm:mt-12", reduced ? "no-scrollbar overflow-x-auto" : "overflow-hidden")}
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") hover.current = true;
-          }}
-          onPointerLeave={() => {
-            hover.current = false;
-          }}
+          className={cn(
+            "no-scrollbar w-full snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain sm:scroll-px-6",
+            !reduced && "lg:snap-none lg:overflow-hidden",
+            header && "mt-10 sm:mt-12",
+          )}
         >
-          <ul ref={track} className="flex w-max gap-3.5 px-2 will-change-transform sm:gap-4">
-            {Array.from({ length: reduced ? 1 : COPIES }, (_, copy) =>
-              rowSlides.map((s) => (
-                <li
-                  key={`${copy}-${s.title}`}
-                  aria-hidden={copy > 0 || undefined}
-                  className={cn("w-[min(78vw,300px)] shrink-0 lg:w-[340px]", copy > 0 && "lg:hidden")}
-                >
-                  <SlideFigure s={s} t={t} sizes="340px" />
-                </li>
-              )),
-            )}
+          <ul ref={track} className="flex w-max gap-3.5 px-4 sm:gap-4 sm:px-6 lg:will-change-transform">
+            {rowSlides.map((s) => (
+              <li key={s.title} className="w-[min(78vw,300px)] shrink-0 snap-start lg:w-[340px]">
+                <SlideFigure s={s} t={t} sizes="340px" />
+              </li>
+            ))}
           </ul>
         </div>
       </div>

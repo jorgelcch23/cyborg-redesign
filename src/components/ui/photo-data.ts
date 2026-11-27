@@ -159,6 +159,18 @@ export const photoData = {
       2560
     ],
     "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2017'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRmgAAABXRUJQVlA4IFwAAACwBACdASoYABEAPtFepk6oJSMiKAqpABoJZQDKtBEORmzc8kdVGX6N4FuWjlkwAP7qds%2FrqalhEfdljn4QseUvYSubrIWprKUq7YgknbwxaAPOyRNQ0m2qaAAAAA%3D%3D'%2F%3E%3C%2Fsvg%3E"
+  },
+  "deskMacs": {
+    "width": 2048,
+    "height": 2048,
+    "widths": [
+      96,
+      480,
+      800,
+      1200,
+      1920
+    ],
+    "blur": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20preserveAspectRatio%3D'none'%3E%3Cfilter%20id%3D'b'%20color-interpolation-filters%3D'sRGB'%3E%3CfeGaussianBlur%20stdDeviation%3D'1.2'%2F%3E%3CfeComponentTransfer%3E%3CfeFuncA%20type%3D'discrete'%20tableValues%3D'1%201'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Cimage%20width%3D'100%25'%20height%3D'100%25'%20preserveAspectRatio%3D'none'%20filter%3D'url(%23b)'%20href%3D'data%3Aimage%2Fwebp%3Bbase64%2CUklGRsAAAABXRUJQVlA4ILQAAAAQBQCdASoYABgAPtFaqE4oJKQiKAqpABoJYgCdMoABMjujcQblTRafY1KBJCaOV7lcAP7ytJHM%2FTqB5nB6deSPzPZYr41w94F9XtAIpka4M4YUOSN4a8LFVODaludoEQvM3SANhfJ1ockikuRcVcg5Ic%2Bi%2Bxtk5zS7T9lMI8jZXOUmdKjk4JUgM75IVcip2CLP9zIQ6IWst27nxjQHyvDFig8%2FiUuWES1wm9b6fpr5oMO%2FwAA%3D'%2F%3E%3C%2Fsvg%3E"
   }
 } as const;
 

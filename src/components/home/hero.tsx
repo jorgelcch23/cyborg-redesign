@@ -2,12 +2,27 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 import { ButtonLink } from "@/components/ui/button";
 import { HeroMachine } from "@/components/mockups/hero-machine";
+import type { PhotoName } from "@/components/ui/photo";
 
 /**
  * `fit` (v7): the feed's cards stop a little past the middle of the photo, with no fade.
  * `strip` (v7): the team's computers sit under the photo as one strip instead of the deck.
+ * `photo` (v7): the machine photo behind the feed.
+ * `rise` (v7): no strip; the feed's cards come up from under the photo instead.
  */
-export function Hero({ fit = false, strip = false, price = true }: { fit?: boolean; strip?: boolean; price?: boolean }) {
+export function Hero({
+  fit = false,
+  strip = false,
+  rise = false,
+  price = true,
+  photo,
+}: {
+  fit?: boolean;
+  strip?: boolean;
+  rise?: boolean;
+  price?: boolean;
+  photo?: PhotoName;
+}) {
   return (
     <section className="px-2 pt-2 sm:px-3 sm:pt-3">
       <div className="mx-auto max-w-[1240px] rounded-[28px] bg-oat px-5 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
@@ -61,7 +76,7 @@ export function Hero({ fit = false, strip = false, price = true }: { fit?: boole
             </div>
           </div>
 
-          <HeroMachine fit={fit} strip={strip} />
+          <HeroMachine fit={fit} strip={strip} rise={rise} photo={photo} />
         </div>
       </div>
     </section>

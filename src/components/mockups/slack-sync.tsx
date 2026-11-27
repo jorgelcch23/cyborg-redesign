@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDownUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useInView, useReducedMotion } from "@/lib/use-in-view";
 import { Photo } from "@/components/ui/photo";
@@ -27,7 +28,9 @@ const messages: Msg[] = [
 /**
  * `compact` (v7): the two windows drawn smaller inside the same frame (narrower,
  * smaller type and faces, the thread fading out at the top instead of being
- * cut), so the background breathes around them.
+ * cut), so the background breathes around them. On a phone they stack full
+ * width without overlapping, with a "synced both ways" chip between them,
+ * instead of the Cyborg window covering the end of the Slack one.
  */
 export function SlackSync({ compact = false }: { compact?: boolean }) {
   const [ref, inView] = useInView<HTMLDivElement>();
@@ -51,7 +54,7 @@ export function SlackSync({ compact = false }: { compact?: boolean }) {
         <div className="absolute inset-0 bg-[#e8efe4]/55" />
       </div>
 
-      <div className={cn("flex flex-col gap-0 p-4 sm:relative sm:h-[440px] sm:p-0", compact && "px-6 py-7")}>
+      <div className={cn("flex flex-col gap-0 p-4 sm:relative sm:h-[440px] sm:p-0", compact && "px-4 py-5")}>
         <Window
           compact={compact}
           className={compact ? "sm:absolute sm:top-10 sm:left-10 sm:w-[58%]" : "sm:absolute sm:top-7 sm:left-7 sm:w-[68%]"}
@@ -65,10 +68,18 @@ export function SlackSync({ compact = false }: { compact?: boolean }) {
             <Line key={i} m={m} side="slack" compact={compact} />
           ))}
         </Window>
+        {compact ? (
+          <div aria-hidden className="flex justify-center py-2.5 sm:hidden">
+            <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white/85 px-2.5 text-[11px] font-medium text-ink-2 shadow-card backdrop-blur">
+              <ArrowDownUp className="size-3" strokeWidth={2} /> Synced both ways
+            </span>
+          </div>
+        ) : null}
         <Window
           compact={compact}
           className={cn(
-            "z-10 -mt-6 ml-6 sm:mt-0 sm:ml-0",
+            "z-10 sm:mt-0 sm:ml-0",
+            !compact && "-mt-6 ml-6",
             compact ? "sm:absolute sm:right-10 sm:bottom-10 sm:w-[58%]" : "sm:absolute sm:right-7 sm:bottom-7 sm:w-[68%]",
           )}
           title={
@@ -116,7 +127,7 @@ function Window({ title, children, className, compact }: { title: ReactNode; chi
         className={cn(
           "flex flex-col justify-end overflow-hidden",
           compact
-            ? "h-[158px] gap-2 px-3 py-2.5 [mask-image:linear-gradient(to_bottom,transparent,black_28px)]"
+            ? "h-[136px] gap-2 px-3 py-2.5 [mask-image:linear-gradient(to_bottom,transparent,black_28px)] sm:h-[158px]"
             : "h-[188px] gap-2.5 px-3.5 py-3",
         )}
       >

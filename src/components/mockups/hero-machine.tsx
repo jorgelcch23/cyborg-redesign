@@ -32,7 +32,7 @@ type Beat = { ms: number } & (
 const beats: Beat[] = [
   {
     kind: "ask",
-    ms: 2600,
+    ms: 1500,
     who: "Ana",
     channel: "#eng",
     to: "Apex",
@@ -40,7 +40,7 @@ const beats: Beat[] = [
   },
   {
     kind: "plan",
-    ms: 3600,
+    ms: 2200,
     agent: "Apex",
     text: "On it. Splitting it three ways.",
     workers: [
@@ -51,17 +51,17 @@ const beats: Beat[] = [
   },
   {
     kind: "live",
-    ms: 3200,
+    ms: 1900,
     agent: "Rhys",
     text: "Running the checkout tests",
     meta: (n) => `pnpm test · ${n} passed · 3.2s`,
     count: 214,
   },
-  { kind: "approve", ms: 3400, agent: "Apex", text: "Fix is ready. Merge it?", pr: "#812 index on orders.user_id", by: "Ana" },
-  { kind: "done", ms: 3000, text: "#812 merged · checkout back to 180 ms", meta: "3 agents · 3 computers · 18 min", agents: ["Nova", "Rhys", "Quinn"] },
+  { kind: "approve", ms: 2000, agent: "Apex", text: "Fix is ready. Merge it?", pr: "#812 index on orders.user_id", by: "Ana" },
+  { kind: "done", ms: 1700, text: "#812 merged · checkout back to 180 ms", meta: "3 agents · 3 computers · 18 min", agents: ["Nova", "Rhys", "Quinn"] },
   {
     kind: "ask",
-    ms: 2600,
+    ms: 1500,
     who: "Theo",
     channel: "#launch",
     to: "Juno",
@@ -69,7 +69,7 @@ const beats: Beat[] = [
   },
   {
     kind: "plan",
-    ms: 3600,
+    ms: 2200,
     agent: "Juno",
     text: "Gathering what I need first.",
     workers: [
@@ -80,14 +80,14 @@ const beats: Beat[] = [
   },
   {
     kind: "live",
-    ms: 3200,
+    ms: 1900,
     agent: "Juno",
     text: "Drafting the launch post",
     meta: (n) => `draft 3 · ${n.toLocaleString("en-US")} words`,
     count: 1240,
   },
-  { kind: "approve", ms: 3400, agent: "Juno", text: "Draft 3 is ready. Post it?", pr: "to #launch, as Juno", by: "Theo" },
-  { kind: "done", ms: 3000, text: "Posted in #launch · 12 reactions", meta: "3 agents · 3 computers · 26 min", agents: ["Iris", "Echo", "Juno"] },
+  { kind: "approve", ms: 2000, agent: "Juno", text: "Draft 3 is ready. Post it?", pr: "to #launch, as Juno", by: "Theo" },
+  { kind: "done", ms: 1700, text: "Posted in #launch · 12 reactions", meta: "3 agents · 3 computers · 26 min", agents: ["Iris", "Echo", "Juno"] },
 ];
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
@@ -95,23 +95,37 @@ const KEEP = 5;
 
 type Entry = { id: number; beat: number };
 
-function useFeed(run: boolean) {
-  const [log, setLog] = useState<Entry[]>([
-    { id: 0, beat: 0 },
-    { id: 1, beat: 1 },
-  ]);
-  const last = log[log.length - 1];
+/* the story already under way: the first two cards, drawn finished */
+const START: Entry[] = [
+  { id: 0, beat: 0 },
+  { id: 1, beat: 1 },
+];
+/* with `empty`, how long the bare photo shows before the first card rises */
+const FIRST_MS = 600;
+
+/**
+ * `empty` (v7) starts with no cards over the photo: the first one rises in
+ * at the bottom and each new one pushes the stack higher, so the feed climbs
+ * up the machine over the first few beats instead of covering it at once.
+ */
+function useFeed(run: boolean, empty: boolean) {
+  const [log, setLog] = useState<Entry[]>(empty ? [] : START);
+  const last = log.at(-1);
 
   useEffect(() => {
     if (!run) return;
     const t = setTimeout(
-      () => setLog((l) => [...l.slice(-(KEEP - 1)), { id: last.id + 1, beat: (last.beat + 1) % beats.length }]),
-      beats[last.beat].ms,
+      () =>
+        setLog((l) => [
+          ...l.slice(-(KEEP - 1)),
+          last ? { id: last.id + 1, beat: (last.beat + 1) % beats.length } : { id: 0, beat: 0 },
+        ]),
+      last ? beats[last.beat].ms : FIRST_MS,
     );
     return () => clearTimeout(t);
   }, [run, last]);
 
-  return log;
+  return { log, initial: empty ? 0 : START.length };
 }
 
 /**
@@ -121,10 +135,13 @@ function useFeed(run: boolean) {
 function useRiseIn(log: Entry[]) {
   const nodes = useRef(new Map<number, HTMLElement>());
   const tops = useRef(new Map<number, number>());
+  const mounted = useRef(false);
 
   useLayoutEffect(() => {
     const next = new Map<number, number>();
-    const first = tops.current.size === 0;
+    // cards there on the first paint stay put; any card after that rises in, even the first one on an empty feed
+    const first = !mounted.current;
+    mounted.current = true;
     nodes.current.forEach((el, id) => {
       const top = el.offsetTop;
       next.set(id, top);
@@ -136,10 +153,10 @@ function useRiseIn(log: Entry[]) {
             { transform: "translateY(56px) scale(0.94)", opacity: 0 },
             { transform: "none", opacity: 1 },
           ],
-          { duration: 720, easing: EASE },
+          { duration: 560, easing: EASE },
         );
       } else if (prev !== top) {
-        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: "none" }], { duration: 720, easing: EASE });
+        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: "none" }], { duration: 560, easing: EASE });
       }
     });
     tops.current = next;
@@ -210,7 +227,7 @@ function BeatCard({ beat, still }: { beat: Beat; still: boolean }) {
               <li
                 key={w.agent + w.task}
                 className="flex animate-fade-up items-center gap-2 text-[11.5px]"
-                style={{ animationDelay: still ? undefined : `${250 + i * 220}ms` }}
+                style={{ animationDelay: still ? undefined : `${150 + i * 150}ms` }}
               >
                 <AgentAvatar name={w.agent} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-ink-2">
@@ -223,7 +240,7 @@ function BeatCard({ beat, still }: { beat: Beat; still: boolean }) {
                 <span className="h-1 w-10 shrink-0 overflow-hidden rounded-full bg-sand-3 sm:w-12">
                   <span
                     className="block h-full origin-left animate-bar rounded-full bg-blue-data"
-                    style={{ width: `${w.pct}%`, animationDelay: still ? undefined : `${450 + i * 220}ms` }}
+                    style={{ width: `${w.pct}%`, animationDelay: still ? undefined : `${300 + i * 150}ms` }}
                   />
                 </span>
               </li>
@@ -266,7 +283,7 @@ function LiveCard({ beat, still }: { beat: Extract<Beat, { kind: "live" }>; stil
     const start = performance.now();
     let raf = 0;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / 1600);
+      const p = Math.min(1, (t - start) / 1100);
       setN(Math.round(beat.count * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -294,7 +311,7 @@ function ApproveCard({ beat, still }: { beat: Extract<Beat, { kind: "approve" }>
   const [ok, setOk] = useState(still);
   useEffect(() => {
     if (still) return;
-    const t = setTimeout(() => setOk(true), 1500);
+    const t = setTimeout(() => setOk(true), 1000);
     return () => clearTimeout(t);
   }, [still]);
 
@@ -312,7 +329,7 @@ function ApproveCard({ beat, still }: { beat: Extract<Beat, { kind: "approve" }>
           className={cn(
             "col-start-1 row-start-1 inline-flex h-8 items-center rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-all duration-300",
             ok ? "scale-90 opacity-0" : "opacity-100",
-            !ok && !still && "animate-[press_0.25s_1.2s_ease-in-out]",
+            !ok && !still && "animate-[press_0.25s_0.75s_ease-in-out]",
           )}
         >
           Approve
@@ -359,7 +376,7 @@ const fleet: { photo: PhotoName; name: string; detail: string; kind: string }[] 
  */
 /* `short` is the label on phones, where five full names do not fit */
 const stripMachines: { photo: PhotoName; name: string; short: string; position?: string; zoom?: string }[] = [
-  { photo: "macMini", name: "Mac-mini-2", short: "Mini-2", position: "38% 50%" },
+  { photo: "deskMacs", name: "Mac-mini-2", short: "Mini-2", zoom: "scale-[2.2] origin-[34%_46%]" },
   { photo: "dedicated", name: "Mac-mini-1", short: "Mini-1", zoom: "scale-[1.7] origin-[50%_30%]" },
   { photo: "studio", name: "Mac Ultra", short: "Ultra" },
   { photo: "rack", name: "NVIDIA DGX", short: "DGX" },
@@ -462,12 +479,57 @@ const deck = [
  * `fit` (v7) drops the fade at the top: the cards only climb a little past
  * the middle of the photo, all at full strength, and a card that no longer
  * fits leaves whole (it fades out as it slides up) instead of being cut off.
+ *
+ * `photo` (v7) swaps the machine behind the cards.
+ *
+ * `rise` (v7) drops the strip and lets the feed hang below the photo: each
+ * new card comes up from under the frame's bottom edge, straddling it, and
+ * pushes the earlier ones up over the machine. Use it with `fit`.
  */
-export function HeroMachine({ inSection = false, fit = false, strip = false }: { inSection?: boolean; fit?: boolean; strip?: boolean }) {
+type Framing = {
+  position: string;
+  className?: string;
+  /**
+   * Where "Online 24/7" points: a dot on the machine, as % of the frame, tied
+   * to the badge by a line. `origin` is the same point in the photo's own box
+   * (lifted by `className`), so the slow push-in is centred on the dot and the
+   * machine never slides out from under it.
+   */
+  spot?: { x: number; y: number; origin: string };
+};
+
+const heroFraming: Partial<Record<PhotoName, Framing>> = {
+  macMini: { position: "38% 50%" },
+  // lifted a little so both machines stay clear of the feed once its cards stack up; the dot sits on the top edge of
+  // the back machine, the one nearest the badge, so the line stays short
+  deskMacs: { position: "50% 50%", className: "-top-[15%]", spot: { x: 70, y: 15.8, origin: "origin-[70%_26.8%]" } },
+};
+
+/* where the line leaves the badge, as % of the frame: always under the badge, from a phone to the widest frame */
+const BADGE = { x: 84, y: 6 };
+
+export function HeroMachine({
+  inSection = false,
+  fit = false,
+  strip = false,
+  rise = false,
+  photo = "macMini",
+}: {
+  inSection?: boolean;
+  fit?: boolean;
+  strip?: boolean;
+  rise?: boolean;
+  photo?: PhotoName;
+}) {
   const [ref, visible] = useVisible<HTMLDivElement>();
   const reduced = useReducedMotion();
-  const log = useFeed(visible && !reduced);
+  const feed = useFeed(visible && !reduced, fit);
+  // reduced motion never runs the feed, so an empty one would stay bare: show the story under way instead
+  const log = reduced && !feed.log.length ? START : feed.log;
+  const initial = reduced && !feed.log.length ? START.length : feed.initial;
   const bind = useRiseIn(log);
+  const framing = heroFraming[photo];
+  const spot = framing?.spot;
   const [open, setOpen] = useState(false);
   const stack = useRef<HTMLOListElement>(null);
 
@@ -479,73 +541,110 @@ export function HeroMachine({ inSection = false, fit = false, strip = false }: {
     }
   }, [fit, log]);
 
+  /* the team's work, rising up over the machine */
+  const feedStack = (
+    <div
+      aria-hidden
+      className={cn(
+        "absolute inset-x-0 px-3 sm:px-3.5",
+        rise
+          ? // from 44% down the photo to past its bottom edge; clipped top and bottom only, so card shadows show at the sides
+            "top-[44%] -bottom-12 z-40 overflow-y-clip pb-3"
+          : "bottom-0 overflow-hidden pb-3 sm:pb-3.5",
+        rise ? null : fit ? "h-[56%]" : "h-[58%] [mask-image:linear-gradient(to_bottom,transparent,black_38%)]",
+      )}
+    >
+      <ol ref={stack} className="relative flex h-full flex-col justify-end gap-2">
+        {log.map((e, i) => {
+          const depth = log.length - 1 - i;
+          return (
+            <li
+              key={e.id}
+              ref={bind(e.id)}
+              className={cn(
+                "shrink-0 origin-bottom transition-[opacity,scale] duration-700 ease-out",
+                fit && "data-gone:opacity-0 data-gone:duration-300",
+              )}
+              style={
+                fit
+                  ? { scale: depth === 0 ? "1" : "0.97" }
+                  : { opacity: depth === 0 ? 1 : depth === 1 ? 0.9 : 0.6, scale: depth === 0 ? "1" : depth === 1 ? "0.97" : "0.94" }
+              }
+            >
+              <BeatCard beat={beats[e.beat]} still={reduced || e.id < initial} />
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+
   return (
     <div
       ref={ref}
       className={cn("isolate w-full", !inSection && "animate-fade-up [animation-delay:120ms] [animation-duration:0.8s]")}
     >
-      <div className="relative z-30 aspect-[5/5.1] overflow-hidden rounded-[22px] bg-ink shadow-frame sm:aspect-[5/5]">
-        <Photo
-          name="macMini"
-          eager={!inSection}
-          sizes="(min-width: 1024px) 520px, 100vw"
-          position="38% 50%"
-          className="animate-drift"
-        />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 via-45% to-black/55" />
+      {/* with `rise` the feed sits outside the photo's clipped frame, so it can hang below it */}
+      <div className={cn("relative", rise && "mb-12")}>
+        <div className="relative z-30 aspect-[5/5.1] overflow-hidden rounded-[22px] bg-ink shadow-frame sm:aspect-[5/5]">
+          <Photo
+            name={photo}
+            eager={!inSection}
+            sizes="(min-width: 1024px) 520px, 100vw"
+            position={framing?.position}
+            className={cn(spot ? ["animate-push", spot.origin] : "animate-drift", framing?.className)}
+          />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/0 via-45% to-black/55" />
 
-        {/* machine identity */}
-        <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full bg-black/40 py-1 pr-3 pl-1 text-white ring-1 ring-white/15 backdrop-blur-md ring-inset">
-          <span className="grid size-6 place-items-center rounded-full bg-white text-ink">
-            <LogoMark className="h-3" />
+          {/* "Online 24/7" points at the machine: a line from under the badge to a live dot on it */}
+          {spot ? (
+            <>
+              <svg aria-hidden className="pointer-events-none absolute inset-0 z-[5] size-full">
+                <line
+                  x1={`${BADGE.x}%`}
+                  y1={`${BADGE.y}%`}
+                  x2={`${spot.x}%`}
+                  y2={`${spot.y}%`}
+                  stroke="white"
+                  strokeOpacity={0.75}
+                  strokeWidth={1}
+                  className="drop-shadow-[0_0_1px_rgb(0_0_0/0.6)]"
+                />
+              </svg>
+              <span
+                aria-hidden
+                className="absolute z-[6] grid size-3.5 -translate-1/2 place-items-center rounded-full bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.18)]"
+                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+              >
+                <StatusDot tone="green" pulse className="size-2" />
+              </span>
+            </>
+          ) : null}
+
+          {/* machine identity */}
+          <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2 rounded-full bg-black/40 py-1 pr-3 pl-1 text-white ring-1 ring-white/15 backdrop-blur-md ring-inset">
+            <span className="grid size-6 place-items-center rounded-full bg-white text-ink">
+              <LogoMark className="h-3" />
+            </span>
+            <span className="text-[13px] font-medium">Mac-mini-2</span>
+            <span className="hidden text-xs text-white/70 sm:inline">Workspace machine</span>
+          </div>
+          <span className="absolute top-3.5 right-3.5 z-10 inline-flex h-7 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-ink backdrop-blur">
+            <StatusDot tone="green" pulse /> Online 24/7
           </span>
-          <span className="text-[13px] font-medium">Mac-mini-2</span>
-          <span className="hidden text-xs text-white/70 sm:inline">Workspace machine</span>
-        </div>
-        <span className="absolute top-3.5 right-3.5 z-10 inline-flex h-7 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-ink backdrop-blur">
-          <StatusDot tone="green" pulse /> Online 24/7
-        </span>
 
-        {/* the team's work, rising up over the machine */}
-        <div
-          aria-hidden
-          className={cn(
-            "absolute inset-x-0 bottom-0 overflow-hidden px-3 pb-3 sm:px-3.5 sm:pb-3.5",
-            fit ? "h-[56%]" : "h-[58%] [mask-image:linear-gradient(to_bottom,transparent,black_38%)]",
-          )}
-        >
-          <ol ref={stack} className="relative flex h-full flex-col justify-end gap-2">
-            {log.map((e, i) => {
-              const depth = log.length - 1 - i;
-              return (
-                <li
-                  key={e.id}
-                  ref={bind(e.id)}
-                  className={cn(
-                    "shrink-0 origin-bottom transition-[opacity,scale] duration-700 ease-out",
-                    fit && "data-gone:opacity-0 data-gone:duration-300",
-                  )}
-                  style={
-                    fit
-                      ? { scale: depth === 0 ? "1" : "0.97" }
-                      : { opacity: depth === 0 ? 1 : depth === 1 ? 0.9 : 0.6, scale: depth === 0 ? "1" : depth === 1 ? "0.97" : "0.94" }
-                  }
-                >
-                  <BeatCard beat={beats[e.beat]} still={reduced || e.id < 2} />
-                </li>
-              );
-            })}
-          </ol>
+          {rise ? null : feedStack}
+          {/* screen readers get the story once, as plain text */}
+          <p className="sr-only">
+            Ana asks Apex in #eng to fix a slow checkout. Apex splits the work between Nova, Rhys and Quinn on three
+            computers, Ana approves the merge, and checkout is back to 180 ms.
+          </p>
         </div>
-        {/* screen readers get the story once, as plain text */}
-        <p className="sr-only">
-          Ana asks Apex in #eng to fix a slow checkout. Apex splits the work between Nova, Rhys and Quinn on three
-          computers, Ana approves the merge, and checkout is back to 180 ms.
-        </p>
+        {rise ? feedStack : null}
       </div>
 
-      {strip ? (
-        <MachineStrip beat={log[log.length - 1]!.beat} />
+      {rise ? null : strip ? (
+        <MachineStrip beat={log.at(-1)?.beat ?? 0} />
       ) : (
         /* the rest of the team's computers, stacked under this one */
         <div className="group relative -mt-6" data-open={open || undefined}>

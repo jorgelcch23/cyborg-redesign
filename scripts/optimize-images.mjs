@@ -36,6 +36,7 @@ const photos = {
   dedicated: "file:assets/photos/dedicated.jpg",
   officeDusk: "1660496247667-3fb697c396af",
   valley: "1685013642075-9ace79a53c26",
+  deskMacs: "file:assets/photos/deskMacs.jpg",
 };
 
 const people = {

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, FileText, GitMerge } from "lucide-react";
+import { CalendarClock, ChartColumn, CircleCheck, Download, FileText, GitMerge, LayoutTemplate, Monitor } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useInView, useReducedMotion } from "@/lib/use-in-view";
-import { BrowserChrome } from "@/components/ui/frame";
 import { Photo } from "@/components/ui/photo";
 import {
   AppCanvas,
@@ -33,113 +32,175 @@ import {
 
 type Msg = { who: string; agent?: boolean; time: string; body: ReactNode; extra?: ReactNode };
 
+/*
+ * Every agent turn ends in a piece of real work, not a reply: a plan split
+ * across computers, a test run, a merged PR, a chart, a doc and a deployed
+ * page. The humans only ask and approve.
+ */
 const messages: Msg[] = [
-  { who: "Ana", time: "9:02 AM", body: "Launch is Thursday. What is still open?" },
+  {
+    who: "Ana",
+    time: "9:02 AM",
+    body: (
+      <>
+        Launch is Thursday. <Mention>@Iris</Mention> get us ready.
+      </>
+    ),
+  },
   {
     who: "Iris",
     agent: true,
     time: "9:03 AM",
-    body: (
-      <ul className="list-disc space-y-px pl-6 marker:text-[#111827]">
-        <li>
-          <b className="font-semibold">Offline sync:</b> <Ref>#812</Ref> is in review, 2 of 4 checks green.
-        </li>
-        <li>
-          <b className="font-semibold">Launch post:</b> Juno is on draft 3.
-        </li>
-      </ul>
+    body: "On it. Split four ways, each on its own computer:",
+    extra: (
+      <Plan
+        rows={[
+          { who: "Apex", task: "Ship offline sync", computer: "Mac-mini-2" },
+          { who: "Rhys", task: "Full E2E pass, iOS and web", computer: "Mac Ultra" },
+          { who: "Owen", task: "Beta numbers for the post", computer: "NVIDIA DGX" },
+          { who: "Juno", task: "Launch post and landing page", computer: "Mac-mini-1" },
+        ]}
+      />
     ),
-    extra: <Replies who={["Ana", "Theo"]} count={3} time="9:20 AM" />,
   },
   {
-    who: "Apex",
+    who: "Rhys",
     agent: true,
-    time: "9:04 AM",
+    time: "9:48 AM",
     body: (
       <>
-        Tests pass on Mac-mini-2. Merging <Ref>#812</Ref> once <Mention>@Theo</Mention> approves.
+        E2E is green. Caught a sync race on iOS and pushed the fix to <Ref>#812</Ref>.
       </>
     ),
+    extra: (
+      <Attachment icon={<CircleCheck className="size-[18px] text-[#3daa7c]" strokeWidth={2} />} tint="bg-[#3daa7c]/10">
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block font-semibold">212 passed · 0 failed</span>
+          <span className="block text-[12px] text-[#6b7280]">iOS 18 · Safari · Chrome · 8m 04s on Mac Ultra</span>
+        </span>
+      </Attachment>
+    ),
   },
-  { who: "Theo", time: "9:06 AM", body: "Approved. Ship it." },
   {
     who: "Apex",
     agent: true,
-    time: "9:06 AM",
+    time: "10:05 AM",
     body: "Merged. Offline sync is live on staging.",
     extra: (
-      <Attachment icon={<GitMerge className="size-4 text-[#7c3aed]" strokeWidth={2} />}>
-        <span className="font-semibold">#812 feat: offline sync</span>
-        <span className="rounded-full bg-[#7c3aed]/12 px-2 py-px text-[12px] font-semibold text-[#6d28d9]">Merged</span>
+      <Attachment icon={<GitMerge className="size-[18px] text-[#7c3aed]" strokeWidth={2} />} tint="bg-[#7c3aed]/10">
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block font-semibold">#812 feat: offline sync</span>
+          <span className="block font-mono text-[12px] text-[#6b7280]">
+            <span className="text-[#3daa7c]">+1,204</span> <span className="text-[#dc2626]">−318</span> · 4/4 checks
+          </span>
+        </span>
+        <span className="ml-4 rounded-full bg-[#7c3aed]/12 px-2 py-px text-[12px] font-semibold text-[#6d28d9]">Merged</span>
       </Attachment>
     ),
   },
   {
+    who: "Owen",
+    agent: true,
+    time: "10:21 AM",
+    body: "Beta numbers for the post: teams on offline mode are up 38% in eight weeks.",
+    extra: <Chart />,
+  },
+  {
     who: "Juno",
     agent: true,
-    time: "9:07 AM",
+    time: "11:02 AM",
     body: (
       <>
-        Launch post is ready for a read, <Mention>@Ana</Mention>.
+        Launch post and landing page are ready for a read, <Mention>@Ana</Mention>.
       </>
     ),
     extra: (
-      <Attachment icon={<FileText className="size-[18px] text-[#3364dd]" strokeWidth={1.8} />} tall>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block font-semibold">Launch post — draft 3</span>
-          <span className="block text-[12px] text-[#6b7280]">Doc · 2 min read</span>
-        </span>
-        <Download className="ml-6 size-4 text-[#9ca3af]" strokeWidth={1.8} />
-      </Attachment>
+      <div className="flex flex-wrap gap-2">
+        <Attachment icon={<FileText className="size-[18px] text-[#3364dd]" strokeWidth={1.8} />} tint="bg-[#3364dd]/10">
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block font-semibold">Launch post — draft 3</span>
+            <span className="block text-[12px] text-[#6b7280]">Doc · 2 min read</span>
+          </span>
+          <Download className="ml-4 size-4 text-[#9ca3af]" strokeWidth={1.8} />
+        </Attachment>
+        <Attachment icon={<LayoutTemplate className="size-[18px] text-[#ea580c]" strokeWidth={1.8} />} tint="bg-[#ea580c]/10">
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block font-semibold">Landing page — offline mode</span>
+            <span className="block text-[12px] text-[#6b7280]">Preview deployed · 4 sections</span>
+          </span>
+        </Attachment>
+      </div>
     ),
   },
-  {
-    who: "Ana",
-    time: "9:12 AM",
-    body: (
-      <>
-        Read it, looks great. Publish at 10, <Mention>@Juno</Mention>.
-      </>
-    ),
-  },
+  { who: "Ana", time: "11:10 AM", body: "Both look great. Ship them Thursday at 10." },
   {
     who: "Juno",
     agent: true,
-    time: "9:12 AM",
-    body: (
-      <>
-        Scheduled for 10:00 AM. I&apos;ll share the link in <Ref>#general</Ref>.
-      </>
+    time: "11:10 AM",
+    body: "Scheduled. Post, landing page and the beta email go out together.",
+    extra: (
+      <Attachment icon={<CalendarClock className="size-[18px] text-[#3364dd]" strokeWidth={1.8} />} tint="bg-[#3364dd]/10">
+        <span className="font-semibold">Thursday · 10:00 AM</span>
+        <span className="text-[12px] text-[#6b7280]">3 items</span>
+      </Attachment>
     ),
   },
 ];
 
 const HOLD_MS = 4000;
 
-function Replies({ who, count, time }: { who: string[]; count: number; time: string }) {
+function Attachment({ icon, tint, children }: { icon: ReactNode; tint: string; children: ReactNode }) {
   return (
-    <span className="mt-1 -ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-1 text-[13px]">
-      <span className="flex -space-x-1">
-        {who.map((w) => (
-          <Face key={w} name={w} size={20} className="rounded-full ring-2 ring-white" />
-        ))}
-      </span>
-      <span className="font-medium text-[#3364dd]">{count} replies</span>
-      <span className="text-[11px] text-[#9ca3af]">· {time}</span>
-    </span>
+    <div className="mt-1.5 inline-flex items-center gap-2.5 rounded-[10px] border border-[#e5e7eb] bg-white py-2 pr-3.5 pl-2 text-[14px]">
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", tint)}>{icon}</span>
+      {children}
+    </div>
   );
 }
 
-function Attachment({ icon, children, tall }: { icon: ReactNode; children: ReactNode; tall?: boolean }) {
+/** Iris's split: who does what, and on which computer. */
+function Plan({ rows }: { rows: { who: string; task: string; computer: string }[] }) {
   return (
-    <div
-      className={cn(
-        "mt-1.5 inline-flex items-center gap-2.5 rounded-[10px] border border-[#e5e7eb] bg-white px-3 text-[14px]",
-        tall ? "py-2.5" : "py-1.5",
-      )}
-    >
-      <span className={cn("grid shrink-0 place-items-center", tall && "size-9 rounded-lg bg-[#3364dd]/10")}>{icon}</span>
-      {children}
+    <div className="mt-1.5 w-[460px] rounded-[10px] border border-[#e5e7eb] bg-white px-3 py-1.5 text-[14px]">
+      {rows.map((r) => (
+        <div key={r.who} className="flex h-8 items-center gap-2.5">
+          <Face name={r.who} size={20} />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{r.who}</span> <span className="text-[#6b7280]">· {r.task}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-[#6b7280]">
+            <Monitor className="size-3.5" strokeWidth={1.8} />
+            {r.computer}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* weekly active teams on offline mode through the beta */
+const WEEKS = [42, 45, 44, 49, 51, 53, 55, 58];
+
+function Chart() {
+  const max = Math.max(...WEEKS);
+  return (
+    <div className="mt-1.5 inline-flex items-end gap-5 rounded-[10px] border border-[#e5e7eb] bg-white px-3.5 py-3 text-[14px]">
+      <span className="leading-tight">
+        <span className="flex items-center gap-1.5 text-[12px] text-[#6b7280]">
+          <ChartColumn className="size-3.5" strokeWidth={1.8} /> Weekly active teams
+        </span>
+        <span className="mt-1 block text-[22px] font-semibold tracking-[-0.01em]">58</span>
+        <span className="text-[12px] font-semibold text-[#3daa7c]">+38% since beta</span>
+      </span>
+      <span className="flex h-[64px] items-end gap-[5px]" aria-hidden>
+        {WEEKS.map((w, i) => (
+          <span
+            key={i}
+            className={cn("w-[14px] rounded-[3px]", i === WEEKS.length - 1 ? "bg-[#3364dd]" : "bg-[#3364dd]/30")}
+            style={{ height: `${(w / max) * 100}%` }}
+          />
+        ))}
+      </span>
     </div>
   );
 }
@@ -183,10 +244,11 @@ export function ChannelScene({ play }: { play: boolean }) {
             <ChannelRow name="deployments" unread="12" />
           </SideSection>
           <SideSection icon={sectionIcons.agents} label="Agents">
-            <PersonRow name="Iris" />
+            <PersonRow name="Iris" busy />
             <PersonRow name="Apex" busy />
             <PersonRow name="Juno" busy />
-            <PersonRow name="Nova" hint="Say hi" />
+            <PersonRow name="Rhys" busy />
+            <PersonRow name="Owen" />
           </SideSection>
           <SideSection icon={sectionIcons.humans} label="Humans">
             <PersonRow name="Ana" />
@@ -255,11 +317,14 @@ export function ProductShotV7() {
             data-reveal
             className="mt-9 ml-6 h-[430px] w-[600px] sm:mx-auto sm:mt-11 sm:h-auto sm:w-auto sm:max-w-[1040px]"
           >
-            <BrowserChrome url="app.cyborg7.com" className="border-white/20 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)]">
-              <Scaled width={1240} height={740} min={0.55}>
-                <ChannelScene play={inView} />
-              </Scaled>
-            </BrowserChrome>
+            {/* the app on its own in a glassy bezel: no browser bar, no address */}
+            <div className="rounded-[18px] bg-white/15 p-1.5 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.6)] ring-1 ring-white/30 ring-inset backdrop-blur-sm">
+              <div className="overflow-hidden rounded-xl ring-1 ring-black/5">
+                <Scaled width={1240} height={740} min={0.55}>
+                  <ChannelScene play={inView} />
+                </Scaled>
+              </div>
+            </div>
           </div>
         </div>
       </div>

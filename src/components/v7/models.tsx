@@ -64,35 +64,60 @@ function Faces({ names, count }: { names: string[]; count: number }) {
   );
 }
 
+/**
+ * A computer's row. On a phone what is left moves up next to the name and
+ * the reset time, the last part of the line and the faces drop, so nothing
+ * gets cut off. A warning (amber) keeps only its dot by the name there and
+ * takes the second line instead.
+ */
 function ComputerRow({
   name,
   status,
   line,
-  right,
+  more,
+  left,
+  resets,
   faces,
   open,
 }: {
   name: string;
   status: { text: string; tone: "green" | "amber" };
   line: string;
-  right: ReactNode;
+  /** the end of the line, from sm up */
+  more?: string;
+  left: ReactNode;
+  resets: string;
   faces?: { names: string[]; count: number };
   open?: boolean;
 }) {
+  const warn = status.tone === "amber";
   return (
     <div className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
       <Monitor className={cn("size-4 shrink-0", DIM)} strokeWidth={1.7} />
       <div className="min-w-0 flex-1 leading-[18px]">
-        <p className="flex flex-wrap items-center gap-x-2">
-          <span className="text-[13.5px] font-semibold text-[#111827]">{name}</span>
-          <span className={cn("inline-flex items-center gap-1 text-[12px]", status.tone === "green" ? "text-[#0f7b55]" : "text-[#b45309]")}>
+        <p className="flex items-center gap-x-2 sm:flex-wrap">
+          <span className="text-[13.5px] font-semibold whitespace-nowrap text-[#111827]">{name}</span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 text-[12px] whitespace-nowrap",
+              status.tone === "green" ? "text-[#0f7b55]" : "text-[#b45309]",
+            )}
+          >
             <span className={cn("size-1.5 rounded-full", status.tone === "green" ? "bg-[#3daa7c]" : "bg-[#e5a63b]")} />
-            {status.text}
+            <span className={cn(warn && "hidden sm:inline")}>{status.text}</span>
           </span>
+          <span className="ml-auto shrink-0 pl-2 sm:hidden">{left}</span>
         </p>
-        <p className={cn("truncate text-[12px]", DIM)}>{line}</p>
+        {warn ? <p className="truncate text-[12px] text-[#b45309] sm:hidden">{status.text}</p> : null}
+        <p className={cn("truncate text-[12px]", DIM, warn && "hidden sm:block")}>
+          {line}
+          {more ? <span className="hidden sm:inline">{more}</span> : null}
+        </p>
       </div>
-      <div className="shrink-0 text-right leading-[18px]">{right}</div>
+      <div className="hidden shrink-0 text-right leading-[18px] sm:block">
+        {left}
+        <span className={cn("block text-[11.5px]", DIM)}>{resets}</span>
+      </div>
       {faces ? <Faces {...faces} /> : null}
       {open ? (
         <ChevronDown className={cn("size-4 shrink-0", DIM)} strokeWidth={1.8} />
@@ -136,11 +161,12 @@ export function ModelsPanel() {
         <span className="inline-grid h-5 min-w-[21px] place-items-center rounded-full bg-[#f1f2f5] px-1.5 text-[11px] font-medium text-[#5f6672]">
           8
         </span>
-        <span className={cn("ml-auto truncate text-[12.5px]", DIM)}>
+        <span className={cn("ml-auto hidden truncate text-[12.5px] sm:block", DIM)}>
           Best now: <span className={TEXT}>agents@</span> on Mac Ultra
         </span>
       </div>
-      <div className="flex items-center gap-2 px-4 pt-3 pb-1 sm:px-5">
+      {/* the filters are left off on a phone */}
+      <div className="hidden items-center gap-2 px-4 pt-3 pb-1 sm:flex sm:px-5">
         <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#e6e8ec] px-2.5 text-[12px] text-[#111827]">
           Problems first <ChevronDown className="size-3" strokeWidth={2} />
         </span>
@@ -150,20 +176,19 @@ export function ModelsPanel() {
       </div>
 
       {/* your computers */}
-      <p className={cn("px-4 pt-3 pb-1 text-[11px] font-medium tracking-[0.04em] uppercase sm:px-5", DIM)}>Your computers · 3</p>
+      <p className={cn("px-4 pt-4 pb-1 text-[11px] font-medium tracking-[0.04em] uppercase sm:px-5 sm:pt-3", DIM)}>Your computers · 3</p>
       <div className="border-t border-[#eeeff1]">
         <ComputerRow
           name="Mac Ultra"
           status={{ text: "Online", tone: "green" }}
-          line={`${current.email} · ${current.plan} · Codex`}
-          right={
-            <>
-              <span key={inUse} className={cn("block", !reduced && "animate-rise")}>
-                <Left value={left(inUse)} out={inUse === 0 && out} ms={drainMs} />
-              </span>
-              <span className={cn("block text-[11.5px]", DIM)}>{current.resets}</span>
-            </>
+          line={`${current.email} · ${current.plan}`}
+          more=" · Codex"
+          left={
+            <span key={inUse} className={cn("block", !reduced && "animate-rise")}>
+              <Left value={left(inUse)} out={inUse === 0 && out} ms={drainMs} />
+            </span>
           }
+          resets={current.resets}
           faces={{ names: ["Max", "Saul", "Iris"], count: 6 }}
           open
         />
@@ -178,20 +203,20 @@ export function ModelsPanel() {
           {macUltra.map((a, i) => {
             const using = i === inUse;
             const ran = i === 0 && out;
+            const tone = using ? "font-medium text-[#111827]" : ran ? "text-[#c8262c]" : DIM;
+            // a phone puts the label over the email, so the whole address fits
             return (
-              <li key={a.email} className="flex items-center gap-3 px-3 py-[7px]">
-                <span
-                  key={label(i)}
-                  className={cn(
-                    "w-[62px] shrink-0 text-[12px]",
-                    using ? "font-medium text-[#111827]" : ran ? "text-[#c8262c]" : DIM,
-                    !reduced && "animate-rise",
-                  )}
-                >
+              <li key={a.email} className="flex items-center gap-3 px-3 py-2 sm:py-[7px]">
+                <span key={label(i)} className={cn("hidden w-[62px] shrink-0 text-[12px] sm:block", tone, !reduced && "animate-rise")}>
                   {label(i)}
                 </span>
                 <Brand name={a.brand} />
-                <span className={cn("min-w-0 flex-1 truncate text-[13px]", TEXT)}>{a.email}</span>
+                <span className="min-w-0 flex-1">
+                  <span key={label(i)} className={cn("block text-[11.5px] leading-4 sm:hidden", tone, !reduced && "animate-rise")}>
+                    {label(i)}
+                  </span>
+                  <span className={cn("block truncate text-[13px] leading-[18px]", TEXT)}>{a.email}</span>
+                </span>
                 <span className="shrink-0 text-right leading-[17px]">
                   <Left value={left(i)} out={ran} ms={i === 0 ? drainMs : undefined} />
                   <span className={cn("hidden text-[11px] sm:block", DIM)}>{a.resets}</span>
@@ -212,10 +237,13 @@ export function ModelsPanel() {
               </li>
             );
           })}
-          <li className="flex items-center gap-3 px-3 py-[7px]">
-            <span className={cn("w-[62px] shrink-0 text-[12px]", DIM)}>Local</span>
+          <li className="flex items-center gap-3 px-3 py-2 sm:py-[7px]">
+            <span className={cn("hidden w-[62px] shrink-0 text-[12px] sm:block", DIM)}>Local</span>
             <Brand name="qwen" />
-            <span className={cn("min-w-0 flex-1 truncate font-mono text-[12px]", TEXT)}>qwen3.6-35b-a3b</span>
+            <span className="min-w-0 flex-1">
+              <span className={cn("block text-[11.5px] leading-4 sm:hidden", DIM)}>Local</span>
+              <span className={cn("block truncate font-mono text-[12px] leading-[18px]", TEXT)}>qwen3.6-35b-a3b</span>
+            </span>
             <span className={cn("shrink-0 text-[12px]", DIM)}>No limit</span>
             <span className="hidden w-[54px] shrink-0 sm:block" />
           </li>
@@ -225,13 +253,10 @@ export function ModelsPanel() {
           <ComputerRow
             name="NVIDIA DGX"
             status={{ text: "Online", tone: "green" }}
-            line="agents@northwind.io · Claude Max · Local"
-            right={
-              <>
-                <Left value={64} />
-                <span className={cn("block text-[11.5px]", DIM)}>Resets Thu 9:00 AM</span>
-              </>
-            }
+            line="agents@northwind.io · Claude Max"
+            more=" · Local"
+            left={<Left value={64} />}
+            resets="Resets Thu 9:00 AM"
             faces={{ names: ["Quinn", "Lena"], count: 3 }}
           />
         </div>
@@ -240,44 +265,13 @@ export function ModelsPanel() {
             name="Mac-mini-1"
             status={{ text: "1 account needs sign-in", tone: "amber" }}
             line="ana@northwind.io · Claude Pro"
-            right={
-              <>
-                <Left value={41} />
-                <span className={cn("block text-[11.5px]", DIM)}>Resets Wed 6:00 PM</span>
-              </>
-            }
+            left={<Left value={41} />}
+            resets="Resets Wed 6:00 PM"
             faces={{ names: ["Nova"], count: 1 }}
           />
         </div>
       </div>
 
-      {/* other computers */}
-      <p className={cn("border-t border-[#eeeff1] px-4 pt-3 pb-1 text-[11px] font-medium tracking-[0.04em] uppercase sm:px-5", DIM)}>
-        Other computers · 2
-      </p>
-      {[
-        { name: "Rodrigo's MacBook", who: "Rodrigo", line: "2 accounts · you can't see which", off: false },
-        { name: "Theo's ThinkPad", who: "Theo", line: "1 account · you can't see which", off: true },
-      ].map((c) => (
-        <div key={c.name} className="flex items-center gap-3 border-t border-[#eeeff1] px-4 py-2.5 sm:px-5">
-          <Monitor className={cn("size-4 shrink-0", DIM)} strokeWidth={1.7} />
-          <div className="min-w-0 flex-1 leading-[18px]">
-            <p className="flex items-center gap-2">
-              <span className={cn("text-[13.5px] font-semibold", c.off ? DIM : "text-[#111827]")}>{c.name}</span>
-            </p>
-            <p className={cn("truncate text-[12px]", DIM)}>{c.line}</p>
-          </div>
-          {c.off ? (
-            <span className={cn("inline-flex items-center gap-1.5 text-[12px]", DIM)}>
-              <span className="size-1.5 rounded-full border border-[#5f6672]" /> Offline
-            </span>
-          ) : (
-            <span className="inline-flex h-7 shrink-0 items-center rounded-md border border-[#e6e8ec] px-2.5 text-[12px] font-medium text-[#111827]">
-              Request access
-            </span>
-          )}
-        </div>
-      ))}
       <div className="h-2" />
     </div>
   );

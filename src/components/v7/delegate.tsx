@@ -363,12 +363,17 @@ export function DelegateScene({ play }: { play: boolean }) {
   );
 }
 
+/**
+ * Phones get the whole app, as in the product shot up top: the frame keeps a
+ * wide width, starts at the left gutter and runs off the right edge of the
+ * screen like a cropped screenshot, so the rail, sidebar and DM all show.
+ */
 export function DelegateShot() {
   const [ref, inView] = useInView<HTMLDivElement>({ rootMargin: "0px 0px -10% 0px" });
   return (
-    <div ref={ref} className="overflow-hidden rounded-[18px] border border-[#e5e7eb] bg-white p-1.5 shadow-frame">
+    <div ref={ref} className="w-[640px] overflow-hidden rounded-[18px] border border-[#e5e7eb] bg-white p-1.5 shadow-frame sm:w-auto">
       <div className="overflow-hidden rounded-xl border border-[#eeeff1]">
-        <Scaled width={1440} height={760} min={0.55} cropFrom={290}>
+        <Scaled width={1440} height={760} min={0.55}>
           <DelegateScene play={inView} />
         </Scaled>
       </div>
